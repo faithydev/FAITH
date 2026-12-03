@@ -1,7 +1,8 @@
 import { LoginForm } from '@/components/auth/forms';
-import { tryPublicApi } from '@/lib/api';
+import { redirect } from '@/i18n/navigation';
+import { getMe, tryPublicApi } from '@/lib/api';
 import { ShieldAlert } from 'lucide-react';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 export async function generateMetadata() {
   const t = await getTranslations();
@@ -9,7 +10,14 @@ export async function generateMetadata() {
 }
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; reason?: string }> }) {
-  const [t, { next, reason }, providers] = await Promise.all([getTranslations(), searchParams, tryPublicApi<{ google: boolean; apple: boolean }>('/auth/providers', 60)]);
+  const [t, locale, { next, reason }, providers, me] = await Promise.all([
+    getTranslations(), getLocale(), searchParams, tryPublicApi<{ google: boolean; apple: boolean }>('/auth/providers', 60), getMe().catch(() => null),
+  ]);
+  // Already signed in: go where the sign-in would have led. Only same-site paths are followed.
+  if (me) {
+    const safe = next && next.startsWith('/') && !next.startsWith('//') && !/^\/(login|register)\b/.test(next) ? next : '/app';
+    return redirect({ href: safe, locale });
+  }
   return (
     <>
       <h1 className="font-display text-[1.7rem] leading-tight font-semibold tracking-tight">{t('auth.loginTitle')}</h1>

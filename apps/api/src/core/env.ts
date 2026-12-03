@@ -71,9 +71,9 @@ const schema = z.object({
    */
   MEDIA_PROVIDER: z.enum(['none', 'livekit', 'fake']).default(process.env.LIVEKIT_API_SECRET ? 'livekit' : 'none'),
   /** wss://<project>.livekit.cloud, or wss://media.example.com for a self-hosted server. */
-  LIVEKIT_URL: z.string().optional(),
-  LIVEKIT_API_KEY: z.string().optional(),
-  LIVEKIT_API_SECRET: z.string().optional(),
+  LIVEKIT_URL: z.string().trim().optional(),
+  LIVEKIT_API_KEY: z.string().trim().optional(),
+  LIVEKIT_API_SECRET: z.string().trim().optional(),
   ANTHROPIC_API_KEY: z.string().optional(),
   AI_MODEL: z.string().default('claude-opus-5-5'),
   GOOGLE_CLIENT_ID: z.string().optional(),
@@ -106,9 +106,18 @@ function load(): Env {
   if (env.DRM_PROVIDER === 'vdocipher' && !env.VDOCIPHER_API_SECRET) throw new Error('DRM_PROVIDER=vdocipher needs VDOCIPHER_API_SECRET.');
   if (env.DRM_PROVIDER === 'fake' && env.NODE_ENV === 'production') throw new Error('DRM_PROVIDER=fake cannot run in production.');
   if (env.MEDIA_PROVIDER === 'livekit') {
+    // The LiveKit dashboard shows the project address with https://; the media server is reached with wss://.
+    if (env.LIVEKIT_URL) env.LIVEKIT_URL = env.LIVEKIT_URL.replace(/^http(s?):\/\//i, 'ws$1://').replace(/\/+$/, '');
     const missing = (['LIVEKIT_URL', 'LIVEKIT_API_KEY', 'LIVEKIT_API_SECRET'] as const).filter((k) => !env[k]);
-    if (missing.length) throw new Error(`MEDIA_PROVIDER=livekit needs ${missing.join(', ')}.`);
-    if (!/^wss?:\/\//.test(env.LIVEKIT_URL!)) throw new Error('LIVEKIT_URL must start with wss:// (or ws:// on a development machine).');
+    const problem = missing.length
+      ? `needs ${missing.join(', ')}`
+      : !/^wss?:\/\/[^\s/]+$/i.test(env.LIVEKIT_URL!) ? 'needs LIVEKIT_URL like wss://<project>.livekit.cloud' : null;
+    // Calls are one feature among many: a mistyped setting switches them off and says so in the log,
+    // and the rest of FAITH keeps running instead of failing to start.
+    if (problem) {
+      console.error(`Calls are switched off: MEDIA_PROVIDER=livekit ${problem}.`);
+      env.MEDIA_PROVIDER = 'none';
+    }
   }
   if (env.MEDIA_PROVIDER === 'fake' && env.NODE_ENV === 'production') throw new Error('MEDIA_PROVIDER=fake cannot run in production.');
   if (env.NODE_ENV === 'production' && !env.PUBLIC_DEMO) {

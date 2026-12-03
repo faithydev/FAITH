@@ -5,8 +5,8 @@ import { ProductCardView } from '@/components/commerce/product-card';
 import { ThreeDEcosystem } from '@/components/three/ecosystem';
 import { ThreeDHero } from '@/components/three/hero';
 import { LinkButton } from '@/components/ui/primitives';
-import { Link } from '@/i18n/navigation';
-import { tryPublicApi } from '@/lib/api';
+import { Link, redirect } from '@/i18n/navigation';
+import { getMe, tryPublicApi } from '@/lib/api';
 import { money, number, percent } from '@/lib/format';
 import type { Campaign, Job, Paged, ProductCard } from '@/lib/types';
 import { DEFAULT_COMMISSION_BPS, PERSONAS } from '@faith/config';
@@ -26,7 +26,9 @@ function splitPhrase(text: string): [string, string] {
 const words = (tagline: string) => tagline.split(/(?<=[.。．!！])\s*/u).map((w) => w.replace(/[.。．!！]$/u, '')).filter(Boolean);
 
 export default async function HomePage() {
-  const [t, locale] = await Promise.all([getTranslations(), getLocale()]);
+  const [t, locale, me] = await Promise.all([getTranslations(), getLocale(), getMe().catch(() => null)]);
+  // Someone signed in opens straight into their account, the way an app does; the landing page is for visitors.
+  if (me) return redirect({ href: '/app', locale });
   const [products, campaigns, jobs] = await Promise.all([
     tryPublicApi<Paged<ProductCard>>('/marketplace/products?pageSize=4&sort=popular', 60),
     tryPublicApi<Paged<Campaign>>('/rewards/campaigns?pageSize=3', 60),

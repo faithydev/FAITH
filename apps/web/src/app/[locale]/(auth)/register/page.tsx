@@ -1,6 +1,7 @@
 import { RegisterForm } from '@/components/auth/forms';
-import { getMeta, tryPublicApi } from '@/lib/api';
-import { getTranslations } from 'next-intl/server';
+import { redirect } from '@/i18n/navigation';
+import { getMe, getMeta, tryPublicApi } from '@/lib/api';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 export async function generateMetadata() {
   const t = await getTranslations();
@@ -8,7 +9,10 @@ export async function generateMetadata() {
 }
 
 export default async function RegisterPage() {
-  const [t, providers, meta] = await Promise.all([getTranslations(), tryPublicApi<{ google: boolean; apple: boolean }>('/auth/providers', 60), getMeta()]);
+  const [t, locale, providers, meta, me] = await Promise.all([
+    getTranslations(), getLocale(), tryPublicApi<{ google: boolean; apple: boolean }>('/auth/providers', 60), getMeta(), getMe().catch(() => null),
+  ]);
+  if (me) return redirect({ href: '/app', locale });
   return (
     <>
       <h1 className="font-display text-[1.7rem] leading-tight font-semibold tracking-tight">{t('auth.registerTitle')}</h1>
