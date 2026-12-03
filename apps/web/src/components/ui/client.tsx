@@ -4,7 +4,7 @@ import { useRouter } from '@/i18n/navigation';
 import { clientApi, newKey } from '@/lib/client';
 import { ApiError } from '@/lib/errors';
 import { toMinor } from '@faith/money';
-import { CheckCircle2, Loader2, X, XCircle } from 'lucide-react';
+import { CheckCircle2, Loader2, MessageCircle, X, XCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Dialog } from 'radix-ui';
 import { ReactNode, useCallback, useId, useState, useTransition } from 'react';
@@ -14,7 +14,7 @@ import { Button, cx, fieldClass } from './primitives';
 
 // --- Toasts -----------------------------------------------------------------
 
-type Toast = { id: number; tone: 'success' | 'error'; message: string };
+type Toast = { id: number; tone: 'success' | 'error' | 'info'; message: string; onOpen?: () => void };
 const useToasts = create<{ toasts: Toast[]; push: (t: Omit<Toast, 'id'>) => void; dismiss: (id: number) => void }>((set) => ({
   toasts: [],
   push: (t) => {
@@ -28,6 +28,8 @@ const useToasts = create<{ toasts: Toast[]; push: (t: Omit<Toast, 'id'>) => void
 export const toast = {
   success: (message: string) => useToasts.getState().push({ tone: 'success', message }),
   error: (message: string) => useToasts.getState().push({ tone: 'error', message }),
+  /** A neutral note, such as a new message; with `onOpen` the note itself opens what it is about. */
+  info: (message: string, onOpen?: () => void) => useToasts.getState().push({ tone: 'info', message, onOpen }),
 };
 
 export function Toaster() {
@@ -37,8 +39,12 @@ export function Toaster() {
     <div aria-live="polite" className="pointer-events-none fixed inset-x-3 bottom-3 z-100 flex flex-col items-center gap-2 sm:inset-x-auto sm:end-5 sm:bottom-5 sm:items-end">
       {toasts.map((x) => (
         <div key={x.id} role="status" className="animate-rise pointer-events-auto flex w-full max-w-sm items-start gap-2.5 rounded-2xl border border-line-strong bg-surface/90 p-3.5 text-sm shadow-3 backdrop-blur-xl">
-          {x.tone === 'success' ? <CheckCircle2 size={17} className="mt-px shrink-0 text-positive" /> : <XCircle size={17} className="mt-px shrink-0 text-negative" />}
-          <span className="min-w-0 flex-1">{x.message}</span>
+          {x.tone === 'success' ? <CheckCircle2 size={17} className="mt-px shrink-0 text-positive" />
+            : x.tone === 'error' ? <XCircle size={17} className="mt-px shrink-0 text-negative" />
+              : <MessageCircle size={17} className="mt-px shrink-0 text-neon" />}
+          {x.onOpen
+            ? <button type="button" onClick={() => { x.onOpen?.(); dismiss(x.id); }} className="min-w-0 flex-1 text-start hover:text-neon">{x.message}</button>
+            : <span className="min-w-0 flex-1">{x.message}</span>}
           <button onClick={() => dismiss(x.id)} aria-label={t('common.dismiss')} className="text-subtle hover:text-ink"><X size={15} /></button>
         </div>
       ))}

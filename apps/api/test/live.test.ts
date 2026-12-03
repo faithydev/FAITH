@@ -270,7 +270,7 @@ describe('the live socket', () => {
     expect(await sb.sub(`conv:${conv.id}`)).toBe('subbed');
     await a.agent.post(`/v1/conversations/${conv.id}/messages`).send({ body: 'Live DM' }).expect(201);
     expect((await waitFor(sb.inbox, (m) => m.type === 'dm.new')).data).toMatchObject({ body: 'Live DM', sender: { id: a.id } });
-    await waitFor(sb.inbox, (m) => m.type === 'dm.notify' && m.data.conversationId === conv.id);
+    expect((await waitFor(sb.inbox, (m) => m.type === 'dm.notify' && m.data.conversationId === conv.id)).data).toMatchObject({ from: 'Ali', preview: 'Live DM' });
 
     const stranger = await t.signUp(['discover']);
     await stranger.agent.post(`/v1/conversations/${conv.id}/call`).expect(404);

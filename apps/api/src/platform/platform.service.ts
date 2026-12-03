@@ -53,7 +53,8 @@ export class CommunicationService {
         messages: { create: { senderId: userId, body: body.body } },
       },
     });
-    this.hub.toUser(body.recipientId, 'dm.notify', { conversationId: conv.id });
+    const from = await this.prisma.db.userProfile.findUnique({ where: { userId }, select: { displayName: true } });
+    this.hub.toUser(body.recipientId, 'dm.notify', { conversationId: conv.id, from: from?.displayName ?? null, preview: body.body.slice(0, 140) });
     return conv;
   }
 
@@ -81,7 +82,8 @@ export class CommunicationService {
     // Whoever has the thread open sees it at once; the others get a nudge for their inbox.
     this.hub.publish(`conv:${id}`, 'dm.new', message);
     const others = await this.prisma.db.conversationParticipant.findMany({ where: { conversationId: id, userId: { not: userId } }, select: { userId: true } });
-    for (const o of others) this.hub.toUser(o.userId, 'dm.notify', { conversationId: id });
+    const nudge = { conversationId: id, from: message.sender.profile?.displayName ?? null, preview: body.slice(0, 140) };
+    for (const o of others) this.hub.toUser(o.userId, 'dm.notify', nudge);
     return message;
   }
 

@@ -8,6 +8,7 @@ import { MobileNavigation, NavLinks, NavScrollFrame } from './mobile-nav';
 import { CurrencySwitcher } from '../money/currency';
 import { PaymentMarks } from '../payments/marks';
 import { CartLink, CommandPalette, LocaleSwitcher, MotionToggle, NotificationLink, ThemeToggle, UserAvatarMenu } from './controls';
+import { MessageAlerts } from '../live/alerts';
 
 export async function PrimaryNavigation({ overlay = false }: { overlay?: boolean }) {
   const [t, me] = await Promise.all([getTranslations(), getMe()]);
@@ -40,6 +41,7 @@ export async function PrimaryNavigation({ overlay = false }: { overlay?: boolean
               <CartLink count={me.cartCount} label={t('nav.cart')} />
               <span className="hidden sm:block"><NotificationLink count={me.unreadNotifications} label={t('nav.notifications')} /></span>
               <span className="ms-1.5"><UserAvatarMenu name={me.profile?.displayName ?? me.email} email={me.email} isStaff={me.permissions.includes('admin.access')} /></span>
+              <MessageAlerts meId={me.id} callLabel={t('live.dm.call')} />
             </>
           ) : (
             <>

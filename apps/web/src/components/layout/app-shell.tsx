@@ -13,6 +13,7 @@ import { FaithLogo } from '../ui/logo';
 import { CurrencySwitcher } from '../money/currency';
 import { CartLink, CommandPalette, LocaleSwitcher, MotionToggle, NotificationLink, ThemeToggle, UserAvatarMenu, WorkspaceSwitcher } from './controls';
 import { SidebarDrawer, SidebarLink } from './sidebar';
+import { MessageAlerts } from '../live/alerts';
 
 type Item = { href: string; key: string; icon: LucideIcon; exact?: boolean };
 
@@ -151,9 +152,12 @@ export async function AppShell({ me, children }: { me: Me; children: ReactNode }
     </div>
   );
   return (
-    <Frame sidebar={sidebar} topbar={<Topbar me={me} cartLabel={t('nav.cart')} notificationsLabel={t('nav.notifications')} drawer={<SidebarDrawer label={t('nav.menu')}>{sidebar}</SidebarDrawer>} />}>
-      {children}
-    </Frame>
+    <>
+      <Frame sidebar={sidebar} topbar={<Topbar me={me} cartLabel={t('nav.cart')} notificationsLabel={t('nav.notifications')} drawer={<SidebarDrawer label={t('nav.menu')}>{sidebar}</SidebarDrawer>} />}>
+        {children}
+      </Frame>
+      <MessageAlerts meId={me.id} callLabel={t('live.dm.call')} />
+    </>
   );
 }
 

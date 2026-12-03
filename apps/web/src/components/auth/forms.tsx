@@ -131,7 +131,7 @@ export function LoginForm({ next, oauth }: { next?: string; oauth: OAuth }) {
 
   return (
     <>
-      <form onSubmit={submit} className="space-y-3">
+      <form method="post" onSubmit={submit} className="space-y-3">
         <FormError message={error} />
         <Field label={t('auth.email')} name="email" type="email" autoComplete="email" required icon={<Mail size={16} strokeWidth={1.7} />} />
         <PasswordField label={t('auth.password')} name="password" autoComplete="current-password" required />
@@ -214,7 +214,7 @@ export function RegisterForm({ oauth, demo = false }: { oauth: OAuth; demo?: boo
   }
   return (
     <>
-      <form onSubmit={submit} className="space-y-3">
+      <form method="post" onSubmit={submit} className="space-y-3">
         <FormError message={error} />
         <div className="grid grid-cols-2 gap-3">
           <Field label={t('auth.firstName')} name="firstName" autoComplete="given-name" required minLength={1} maxLength={60} icon={<UserRound size={16} strokeWidth={1.7} />} />
@@ -272,7 +272,7 @@ export function ForgotForm() {
   }
   if (sent) return <div className="animate-rise"><p className="text-sm text-white/65">{t('auth.resetSent')}</p><DevMailbox email={sent} /></div>;
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form method="post" onSubmit={submit} className="space-y-3">
       <FormError message={error} />
       <Field label={t('auth.email')} name="email" type="email" autoComplete="email" required icon={<Mail size={16} strokeWidth={1.7} />} />
       <Submit busy={busy}>{t('auth.sendReset')}</Submit>
@@ -300,7 +300,7 @@ export function ResetForm({ token }: { token?: string }) {
     }
   }
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form method="post" onSubmit={submit} className="space-y-3">
       <FormError message={error} />
       <PasswordField label={t('auth.newPassword')} name="password" autoComplete="new-password" required minLength={10} hint={t('auth.passwordHint')} />
       <Submit busy={busy}>{t('auth.setPassword')}</Submit>
