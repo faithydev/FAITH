@@ -6,6 +6,7 @@ import { money } from '@/lib/format';
 import { ShieldCheck } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
+import { recordMetadata } from '@/lib/meta';
 
 type View = {
   slug: string; name: string; tagline: string; description: string; category: string; pricing: string; priceMinor: string; currency: string; installCount: number; website: string | null;
@@ -14,6 +15,11 @@ type View = {
   installation: { status: string } | null;
   reviews: { id: string; rating: number; body: string; user: { profile: { displayName: string } | null } }[];
 };
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  return recordMetadata<View>(`/apps/${slug}`, (a) => ({ title: a.name, description: a.tagline }));
+}
 
 export default async function AppPage({ params }: { params: Promise<{ slug: string }> }) {
   const [{ slug }, t, locale, me] = await Promise.all([params, getTranslations(), getLocale(), getMe()]);

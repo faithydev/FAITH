@@ -6,12 +6,18 @@ import { ApiError } from '@/lib/errors';
 import { money } from '@/lib/format';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
+import { recordMetadata } from '@/lib/meta';
 
 type Detail = {
   id: string; slug: string; title: string; summary: string; description: string; currency: string; tags: string[];
   packages: { id: string; name: string; description: string; priceMinor: string; deliveryDays: number; revisions: number }[];
   freelancer: { id: string; profile: { displayName: string } | null; freelancerProfile: { headline: string; bio: string | null } | null };
 };
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  return recordMetadata<Detail>(`/services/${slug}`, (s) => ({ title: s.title, description: s.summary }));
+}
 
 export default async function ServicePage({ params }: { params: Promise<{ slug: string }> }) {
   const [{ slug }, t, locale, me] = await Promise.all([params, getTranslations(), getLocale(), getMe()]);

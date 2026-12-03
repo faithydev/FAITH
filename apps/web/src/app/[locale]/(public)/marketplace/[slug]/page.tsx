@@ -2,6 +2,7 @@ import { IntlScope } from '@/components/auth/scope';
 import { BuyBox } from '@/components/commerce/buy-box';
 import { Gallery } from '@/components/commerce/gallery';
 import { Cover } from '@/components/ui/cover';
+import { StoredImage } from '@/components/ui/stored-image';
 import { VerifiedBadge } from '@/components/ui/verified-badge';
 import { Badge, Breadcrumbs, Card, SectionTitle } from '@/components/ui/primitives';
 import { Link } from '@/i18n/navigation';
@@ -11,8 +12,8 @@ import { date, fileUrl, rating } from '@/lib/format';
 import type { ProductDetail } from '@/lib/types';
 import { BadgeCheck, Star } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
-import Image from 'next/image';
 import { notFound } from 'next/navigation';
+import { recordMetadata } from '@/lib/meta';
 
 async function load(slug: string, signedIn: boolean) {
   try {
@@ -21,6 +22,11 @@ async function load(slug: string, signedIn: boolean) {
     if (e instanceof ApiError && e.status === 404) notFound();
     throw e;
   }
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  return recordMetadata<ProductDetail>(`/marketplace/products/${slug}`, (p) => ({ title: p.title, description: p.summary }));
 }
 
 export default async function ProductPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ ref?: string }> }) {
@@ -38,7 +44,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         <div className="min-w-0">
           {gallery.length > 1 ? <Gallery images={gallery} title={p.title} /> : (
             <div className="relative aspect-[16/9] overflow-hidden rounded-lg bg-surface-2">
-              {p.coverKey ? <Image src={fileUrl(p.coverKey)} alt={p.title} fill unoptimized className="object-cover" sizes="(max-width: 1024px) 100vw, 60vw" priority /> : <Cover seed={p.slug} label={p.title} />}
+              {p.coverKey ? <StoredImage src={fileUrl(p.coverKey)} seed={p.slug} alt={p.title} fill unoptimized className="object-cover" sizes="(max-width: 1024px) 100vw, 60vw" priority /> : <Cover seed={p.slug} label={p.title} />}
             </div>
           )}
           <section className="mt-8">

@@ -4,11 +4,11 @@ import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { clientApi } from '@/lib/client';
 import { LOCALE_LABELS, LOCALES, Locale } from '@faith/config';
 import { Command } from 'cmdk';
-import { Bell, Check, ChevronsUpDown, Globe, LogOut, Moon, Search, ShoppingBag, Sun, User, Zap, ZapOff } from 'lucide-react';
+import { ArrowRight, Bell, Check, ChevronsUpDown, Globe, LogOut, Moon, Search, ShoppingBag, Sun, User, Zap, ZapOff } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { DropdownMenu, Dialog } from 'radix-ui';
-import { useEffect, useRef, useState, useTransition } from 'react';
-import { cx } from '../ui/primitives';
+import { type ReactNode, useEffect, useRef, useState, useTransition } from 'react';
+import { buttonClass, cx } from '../ui/primitives';
 import { toast } from '../ui/client';
 import { setMotion, useReducedMotion } from '../motion/preference';
 
@@ -130,10 +130,11 @@ const WORKSPACE_HOME: Record<string, string> = {
   brand: '/app/brand', developer: '/app/developer', admin: '/admin',
 };
 
-export function WorkspaceSwitcher({ active, workspaces }: { active: string; workspaces: string[] }) {
+/** Makes a workspace the active one and opens its home, as the sidebar switcher does. */
+function useWorkspacePick() {
   const t = useTranslations();
   const router = useRouter();
-  const pick = async (w: string) => {
+  return async (w: string) => {
     try {
       await clientApi('/me/preferences', { method: 'PATCH', body: { activeWorkspace: w } });
       router.push(WORKSPACE_HOME[w] ?? '/app');
@@ -142,6 +143,22 @@ export function WorkspaceSwitcher({ active, workspaces }: { active: string; work
       toast.error(t('errors.INTERNAL'));
     }
   };
+}
+
+/** A button on a page that opens one of the person's workspaces. */
+export function WorkspaceOpenButton({ workspace, children }: { workspace: string; children: ReactNode }) {
+  const pick = useWorkspacePick();
+  const [busy, setBusy] = useState(false);
+  return (
+    <button type="button" disabled={busy} onClick={async () => { setBusy(true); await pick(workspace); setBusy(false); }} className={buttonClass('secondary', 'sm')}>
+      {children}<ArrowRight size={15} strokeWidth={1.8} aria-hidden className="flip-rtl" />
+    </button>
+  );
+}
+
+export function WorkspaceSwitcher({ active, workspaces }: { active: string; workspaces: string[] }) {
+  const t = useTranslations();
+  const pick = useWorkspacePick();
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger data-testid="workspace-switcher" className="flex w-full items-center justify-between gap-2 rounded-md border border-line px-3 py-2 text-start text-sm hover:border-line-strong">

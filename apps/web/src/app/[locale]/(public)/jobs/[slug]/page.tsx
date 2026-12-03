@@ -6,8 +6,14 @@ import { money } from '@/lib/format';
 import type { Job } from '@/lib/types';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
+import { recordMetadata } from '@/lib/meta';
 
 type Detail = Job & { description: string; application: { status: string } | null; saved: boolean; languages: string[]; org: Job['org'] & { about: string | null; website: string | null } };
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  return recordMetadata<Detail>(`/jobs/${slug}`, (j) => ({ title: `${j.title} · ${j.org.name}`, description: j.description }));
+}
 
 export default async function JobPage({ params }: { params: Promise<{ slug: string }> }) {
   const [{ slug }, t, locale, me] = await Promise.all([params, getTranslations(), getLocale(), getMe()]);

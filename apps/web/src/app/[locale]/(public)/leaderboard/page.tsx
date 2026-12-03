@@ -1,11 +1,11 @@
 import { EmptyState, LinkButton, cx } from '@/components/ui/primitives';
+import { StoredImage } from '@/components/ui/stored-image';
 import { VerifiedBadge } from '@/components/ui/verified-badge';
 import { Link } from '@/i18n/navigation';
 import { publicApi } from '@/lib/api';
 import { fileUrl, number } from '@/lib/format';
 import { Trophy } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
-import Image from 'next/image';
 
 type Row = { rank: number; slug: string; name: string; tagline: string | null; logoKey: string | null; country: string | null; badge: string | null; products: number; sales: number };
 const PERIODS = ['week', 'month', 'all'] as const;
@@ -51,7 +51,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                 <span className={cx('grid size-10 shrink-0 place-items-center rounded-full font-display text-lg font-semibold tabular-nums', r.rank <= 3 ? 'bg-neon text-black' : 'bg-surface-2 text-muted')}>{r.rank}</span>
                 <span className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-surface-2">
                   {r.logoKey
-                    ? <Image src={fileUrl(r.logoKey)} alt="" fill unoptimized className="object-cover" />
+                    ? <StoredImage src={fileUrl(r.logoKey)} alt="" fill unoptimized className="object-cover" fallback={<span className="grid h-full place-items-center font-display text-lg font-semibold text-subtle">{r.name.slice(0, 1).toUpperCase()}</span>} />
                     : <span className="grid h-full place-items-center font-display text-lg font-semibold text-subtle">{r.name.slice(0, 1).toUpperCase()}</span>}
                 </span>
                 <span className="min-w-0 flex-1">

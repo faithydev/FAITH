@@ -9,6 +9,12 @@ import type { CampaignDetail } from '@/lib/types';
 import { BadgeCheck } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
+import { recordMetadata } from '@/lib/meta';
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  return recordMetadata<CampaignDetail>(`/rewards/campaigns/${slug}`, (c) => ({ title: c.title, description: c.summary }));
+}
 
 export default async function CampaignPage({ params }: { params: Promise<{ slug: string }> }) {
   const [{ slug }, t, locale, me] = await Promise.all([params, getTranslations(), getLocale(), getMe()]);

@@ -9,7 +9,7 @@ type Opportunities = { consent: boolean; items: { kind: string; title: string; h
 type Installed = { id: string; app: AppCard; version: { version: string; permissions: string[] } };
 
 export default async function ExplorePage() {
-  const { t } = await pageContext();
+  const { t, me } = await pageContext();
   const [opportunities, installed] = await Promise.all([api<Opportunities>('/opportunities'), api<Installed[]>('/installed-apps')]);
   return (
     <>
@@ -17,7 +17,10 @@ export default async function ExplorePage() {
       <section>
         <SectionTitle title={t('app.home.opportunities')} />
         {opportunities.items.length === 0 ? (
-          <EmptyState title={t('app.home.noOpportunities')} description={opportunities.consent ? t('app.explore.improve') : t('app.home.consentOff')} action={<LinkButton href="/app/settings" variant="secondary">{t('nav.settings')}</LinkButton>} />
+          <EmptyState title={t('app.home.noOpportunities')} description={opportunities.consent ? t('app.explore.improve') : t('app.home.consentOff')} action={opportunities.consent
+            // Skills live in the work and freelance profiles, so that is where this sends people.
+            ? <LinkButton href={!me.permissions.includes('job.apply') && me.permissions.includes('service.manage') ? '/app/freelance' : '/app/work'} variant="secondary" arrow>{t('app.explore.addSkills')}</LinkButton>
+            : <LinkButton href="/app/settings" variant="secondary">{t('nav.settings')}</LinkButton>} />
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
             {opportunities.items.map((o) => (

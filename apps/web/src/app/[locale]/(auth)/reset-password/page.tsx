@@ -1,6 +1,11 @@
 import { ResetForm } from '@/components/auth/forms';
 import { getTranslations } from 'next-intl/server';
 
+export async function generateMetadata() {
+  const t = await getTranslations();
+  return { title: t('auth.resetTitle') };
+}
+
 export default async function ResetPasswordPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const [t, { token }] = await Promise.all([getTranslations(), searchParams]);
   return (

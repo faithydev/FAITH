@@ -76,26 +76,36 @@ const AppleIcon = () => (
 const providerClass = 'flex h-11 items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.045] text-sm text-white/85 transition-colors hover:bg-white/[0.09] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white/[0.045]';
 
 /**
+ * Sign in with Apple is hidden for now, at the owner's request, even where the server has it
+ * configured. The server side stays in place: set this to true to show the button again.
+ */
+const SHOW_APPLE = false;
+
+/**
  * Social sign-in. A provider is a live link only when it is configured on the server; until
- * then its button is visibly disabled and the line below says so.
+ * then its button is visibly disabled and the line below says so. With Google alone, the button
+ * spans the row and names itself, so nobody has to guess what the logo means.
  */
 type OAuth = { google: boolean; apple?: boolean };
 
-function Providers({ google, apple = false }: OAuth) {
+function Providers({ google, apple: appleConfigured = false }: OAuth) {
   const t = useTranslations();
-  const note = google && apple ? null : !google && !apple ? t('auth.providersOff') : google ? t('auth.appleOff') : t('auth.googleOff');
+  const apple = SHOW_APPLE && appleConfigured;
+  const note = !SHOW_APPLE
+    ? (google ? null : t('auth.googleOff'))
+    : google && apple ? null : !google && !apple ? t('auth.providersOff') : google ? t('auth.appleOff') : t('auth.googleOff');
   return (
     <div className="mt-6">
       <div className="mb-4 flex items-center gap-3 text-[0.68rem] font-medium tracking-[0.14em] text-white/40 uppercase [:lang(ar)_&]:tracking-normal [:lang(zh)_&]:tracking-normal">
-        <span className="h-px flex-1 bg-gradient-to-r from-transparent to-white/12 rtl:bg-gradient-to-l" />{t('auth.orContinueWith')}<span className="h-px flex-1 bg-gradient-to-l from-transparent to-white/12 rtl:bg-gradient-to-r" />
+        <span className="h-px flex-1 bg-gradient-to-r from-transparent to-white/12 rtl:bg-gradient-to-l" />{t('auth.or')}<span className="h-px flex-1 bg-gradient-to-l from-transparent to-white/12 rtl:bg-gradient-to-r" />
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className={cx('grid gap-3', SHOW_APPLE ? 'grid-cols-2' : 'grid-cols-1')}>
         {google
-          ? <a href="/api/v1/auth/oauth/google/start" aria-label={t('auth.continueGoogle')} className={providerClass}><GoogleIcon /></a>
-          : <button type="button" disabled aria-label={`Google: ${t('auth.providerOff')}`} className={providerClass}><GoogleIcon /></button>}
-        {apple
+          ? <a href="/api/v1/auth/oauth/google/start" aria-label={t('auth.continueGoogle')} className={providerClass}><GoogleIcon />{!SHOW_APPLE && <span>{t('auth.continueGoogle')}</span>}</a>
+          : <button type="button" disabled aria-label={`Google: ${t('auth.providerOff')}`} className={providerClass}><GoogleIcon />{!SHOW_APPLE && <span>{t('auth.continueGoogle')}</span>}</button>}
+        {SHOW_APPLE && (apple
           ? <a href="/api/v1/auth/oauth/apple/start" aria-label={t('auth.continueApple')} className={providerClass}><AppleIcon /></a>
-          : <button type="button" disabled aria-label={`Apple: ${t('auth.providerOff')}`} className={providerClass}><AppleIcon /></button>}
+          : <button type="button" disabled aria-label={`Apple: ${t('auth.providerOff')}`} className={providerClass}><AppleIcon /></button>)}
       </div>
       {note && <p className="mt-3 text-center text-xs text-white/40">{note}</p>}
     </div>

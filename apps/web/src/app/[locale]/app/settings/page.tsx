@@ -27,7 +27,7 @@ export default async function SettingsPage() {
           </p>
           <p className="text-sm text-muted">
             {me.badge?.status === 'VERIFIED' ? t('app.badge.verified')
-              : me.badge?.status === 'PENDING' ? t('app.badge.pending', { date: d(me.badge.grantAt) })
+              : me.badge?.status === 'PENDING' ? (new Date(me.badge.grantAt).getTime() > Date.now() ? t('app.badge.pending', { date: d(me.badge.grantAt) }) : t('app.badge.reviewing'))
               : me.badge?.status === 'REJECTED' ? t('app.badge.rejected')
               : me.badge?.status === 'REVOKED' ? t('app.badge.revoked')
               : t('app.badge.none')}

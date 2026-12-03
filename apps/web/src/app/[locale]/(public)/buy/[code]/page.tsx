@@ -1,6 +1,7 @@
 import { Approx } from '@/components/money/currency';
 import { BuyNow } from '@/components/commerce/buy-link';
 import { Cover } from '@/components/ui/cover';
+import { StoredImage } from '@/components/ui/stored-image';
 import { LinkButton } from '@/components/ui/primitives';
 import { VerifiedBadge } from '@/components/ui/verified-badge';
 import { Link } from '@/i18n/navigation';
@@ -9,7 +10,6 @@ import { ApiError } from '@/lib/errors';
 import { fileUrl, money } from '@/lib/format';
 import { ShieldCheck } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
-import Image from 'next/image';
 import { notFound } from 'next/navigation';
 
 type LinkView = {
@@ -40,7 +40,7 @@ export default async function BuyLinkPage({ params }: { params: Promise<{ code: 
     <div className="mx-auto max-w-md px-4 py-10 sm:py-14">
       <div className="glass overflow-hidden rounded-[28px]" data-testid="buy-link">
         <div className="relative aspect-[16/10] bg-surface-2">
-          {p.coverKey ? <Image src={fileUrl(p.coverKey)} alt={p.title} fill unoptimized priority className="object-cover" /> : <Cover seed={p.slug} label={p.title} />}
+          {p.coverKey ? <StoredImage src={fileUrl(p.coverKey)} seed={p.slug} alt={p.title} fill unoptimized priority className="object-cover" /> : <Cover seed={p.slug} label={p.title} />}
         </div>
         <div className="p-6">
           <p className="flex items-center gap-1.5 text-sm text-muted">

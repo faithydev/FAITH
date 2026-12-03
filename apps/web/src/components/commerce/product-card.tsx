@@ -1,12 +1,12 @@
 import { Approx } from '@/components/money/currency';
 import { Cover } from '@/components/ui/cover';
+import { StoredImage } from '@/components/ui/stored-image';
 import { Badge } from '@/components/ui/primitives';
 import { Link } from '@/i18n/navigation';
 import { fileUrl, money, rating } from '@/lib/format';
 import type { ProductCard } from '@/lib/types';
 import { Star } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
-import Image from 'next/image';
 
 /** Server-rendered card. `sponsored` shows the advertising label; it never changes rank. */
 export async function ProductCardView({ product: p, sponsored }: { product: ProductCard; sponsored?: boolean }) {
@@ -16,7 +16,7 @@ export async function ProductCardView({ product: p, sponsored }: { product: Prod
     <Link href={`/marketplace/${p.slug}`} className="card hover-depth group flex flex-col overflow-hidden" data-testid="product-card">
       <div className="relative aspect-[16/10] overflow-hidden bg-surface-2">
         {p.coverKey
-          ? <Image src={fileUrl(p.coverKey)} alt="" fill sizes="(max-width: 640px) 100vw, 25vw" unoptimized className="object-cover" />
+          ? <StoredImage src={fileUrl(p.coverKey)} seed={p.slug} alt="" fill sizes="(max-width: 640px) 100vw, 25vw" unoptimized className="object-cover" />
           : <Cover seed={p.slug} />}
         {sponsored && <span className="absolute start-2 top-2"><Badge tone="warning" className="bg-surface!">{t('common.sponsored')}</Badge></span>}
       </div>

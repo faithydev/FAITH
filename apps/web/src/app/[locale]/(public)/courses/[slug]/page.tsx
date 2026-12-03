@@ -10,6 +10,7 @@ import { money } from '@/lib/format';
 import { CheckCircle2, Lock, PlayCircle } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
+import { recordMetadata } from '@/lib/meta';
 
 type Lesson = { id: string; title: string; durationSec: number | null; isPreview: boolean; completed: boolean; locked: boolean; body: string | null; hasVideo: boolean; drm?: boolean };
 type Course = {
@@ -18,6 +19,11 @@ type Course = {
   product: { slug: string; priceFromMinor: string; currency: string } | null;
   sections: { id: string; title: string; lessons: Lesson[] }[];
 };
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  return recordMetadata<Course>(`/courses/${slug}`, (c) => ({ title: c.title, description: c.summary }));
+}
 
 export default async function CoursePage({ params }: { params: Promise<{ slug: string }> }) {
   const [{ slug }, t, locale, me] = await Promise.all([params, getTranslations(), getLocale(), getMe()]);

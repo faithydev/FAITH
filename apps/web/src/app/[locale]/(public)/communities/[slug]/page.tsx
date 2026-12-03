@@ -10,6 +10,7 @@ import { date } from '@/lib/format';
 import { Lock, MessagesSquare, Radio } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
+import { recordMetadata } from '@/lib/meta';
 
 type Author = { profile: { displayName: string } | null };
 type View = {
@@ -20,6 +21,11 @@ type View = {
   live?: { id: string; title: string }[];
   posts: { id: string; title: string; body: string; createdAt: string; hasVideo: boolean; drm?: boolean; author: Author; comments: { id: string; body: string; author: Author }[] }[];
 };
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  return recordMetadata<View>(`/communities/${slug}`, (c) => ({ title: c.name, description: c.description }));
+}
 
 export default async function CommunityPage({ params }: { params: Promise<{ slug: string }> }) {
   const [{ slug }, t, locale, me, drm] = await Promise.all([params, getTranslations(), getLocale(), getMe(), tryPublicApi<{ enabled: boolean }>('/drm/config', 60)]);

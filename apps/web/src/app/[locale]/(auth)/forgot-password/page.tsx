@@ -1,6 +1,11 @@
 import { ForgotForm } from '@/components/auth/forms';
 import { getTranslations } from 'next-intl/server';
 
+export async function generateMetadata() {
+  const t = await getTranslations();
+  return { title: t('auth.forgotTitle') };
+}
+
 export default async function ForgotPasswordPage() {
   const t = await getTranslations();
   return (

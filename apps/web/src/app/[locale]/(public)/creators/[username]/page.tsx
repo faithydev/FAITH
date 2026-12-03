@@ -4,6 +4,7 @@ import { publicApi, tryPublicApi } from '@/lib/api';
 import { ApiError } from '@/lib/errors';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
+import { recordMetadata } from '@/lib/meta';
 
 type View = {
   displayName: string; username: string; bio: string | null; country: string | null;
@@ -13,6 +14,11 @@ type View = {
   stores: { slug: string; name: string; tagline: string | null }[];
 };
 type Trust = { verifiedSales: number; verifiedPurchases: number; reviewsReceived: number; averageRating: number | null; verifications: { kind: string }[]; confirmedViolations: number };
+
+export async function generateMetadata({ params }: { params: Promise<{ username: string }> }) {
+  const { username } = await params;
+  return recordMetadata<View>(`/creators/${username}`, (c) => ({ title: c.displayName, description: c.creator.headline || c.bio }));
+}
 
 export default async function CreatorPage({ params }: { params: Promise<{ username: string }> }) {
   const [{ username }, t] = await Promise.all([params, getTranslations()]);

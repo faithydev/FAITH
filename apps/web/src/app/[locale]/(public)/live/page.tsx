@@ -1,6 +1,6 @@
 import { LiveBadge, type StreamDetail } from '@/components/live/stream';
 import { IntlScope } from '@/components/auth/scope';
-import { Badge, EmptyState } from '@/components/ui/primitives';
+import { Badge, EmptyState, LinkButton } from '@/components/ui/primitives';
 import { Link } from '@/i18n/navigation';
 import { tryPublicApi } from '@/lib/api';
 import { Lock, Radio } from 'lucide-react';
@@ -22,7 +22,7 @@ export default async function LiveIndexPage() {
       <h1 className="tracking-display font-display text-4xl font-semibold">{t('live.stream.discover')}</h1>
       <p className="mt-2 max-w-2xl text-muted">{t('live.stream.body')}</p>
       <div className="mt-8">
-        {list.length === 0 ? <EmptyState icon={<Radio size={20} strokeWidth={1.5} />} title={t('live.stream.nothingLive')} /> : (
+        {list.length === 0 ? <EmptyState icon={<Radio size={20} strokeWidth={1.5} />} title={t('live.stream.nothingLive')} description={t('live.stream.startHint')} action={<LinkButton href="/app/creator/live" arrow>{t('live.stream.goLive')}</LinkButton>} /> : (
           <IntlScope ns={['live']}>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {list.map((s) => (
