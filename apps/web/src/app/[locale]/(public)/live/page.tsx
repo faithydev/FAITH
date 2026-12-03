@@ -8,6 +8,11 @@ import { getLocale, getTranslations } from 'next-intl/server';
 
 type Row = Omit<StreamDetail, 'access' | 'onStage' | 'media'>;
 
+export async function generateMetadata() {
+  const t = await getTranslations();
+  return { title: t('live.stream.discover') };
+}
+
 /** Who is live now, and what is coming up. */
 export default async function LiveIndexPage() {
   const [t, locale, rows] = await Promise.all([getTranslations(), getLocale(), tryPublicApi<Row[]>('/streams', 10)]);
