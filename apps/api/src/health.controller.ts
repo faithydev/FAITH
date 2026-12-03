@@ -2,13 +2,14 @@ import { Controller, Get } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Public } from './auth/context';
 import { env } from './core/env';
+import { MediaService } from './core/media.service';
 import { PrismaService } from './core/prisma.service';
 import { PaymentsService } from './payments/payments.service';
 
 @ApiTags('health')
 @Controller('health')
 export class HealthController {
-  constructor(private readonly prisma: PrismaService, private readonly payments: PaymentsService) {}
+  constructor(private readonly prisma: PrismaService, private readonly payments: PaymentsService, private readonly media: MediaService) {}
 
   /** What the interface needs to label honestly: demo data, simulated money, the AI adapter. */
   @Public() @Get('meta')
@@ -36,6 +37,8 @@ export class HealthController {
         queue: env.REDIS_URL ? 'bullmq' : 'postgres-polling',
         // Calls, voice rooms and broadcasts: `livekit` once LIVEKIT_* keys are set, else `none`.
         media: env.MEDIA_PROVIDER,
+        // Whether the media server takes those keys (checked in the background): ok, rejected, unreachable.
+        mediaServer: this.media.check(),
       },
     };
   }

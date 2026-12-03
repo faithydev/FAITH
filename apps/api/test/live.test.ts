@@ -1,6 +1,6 @@
 import type { AddressInfo } from 'node:net';
 import { TokenVerifier } from 'livekit-server-sdk';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { MediaService } from '../src/core/media.service';
 import { TestApp } from './harness';
@@ -468,5 +468,32 @@ describe('live broadcasts', () => {
     await t.http.post(`/v1/streams/${s.id}/chat`).send({ body: 'anon' }).expect(401);
     expect((await t.http.get('/v1/streams').expect(200)).body.some((x: Msg) => x.id === s.id && x.status === 'LIVE')).toBe(true);
     anon.close();
+  });
+});
+
+describe('media server health', () => {
+  it('reports whether the media server takes the keys, without ever slowing the health check', async () => {
+    const health = (await t.http.get('/v1/health').expect(200)).body;
+    expect(health.adapters).toMatchObject({ media: 'fake', mediaServer: 'ok' });
+
+    const answer = (fail?: { status?: number; code?: string }) => {
+      const svc = new MediaService();
+      const listRooms = vi.fn(() => (fail ? Promise.reject(Object.assign(new Error('refused'), fail)) : Promise.resolve([])));
+      Object.assign(svc, { provider: 'livekit', roomClient: { listRooms } });
+      return { svc, listRooms };
+    };
+    const good = answer();
+    expect(good.svc.check()).toBe('checking');
+    await vi.waitFor(() => expect(good.svc.check()).toBe('ok'));
+    good.svc.check();
+    expect(good.listRooms).toHaveBeenCalledTimes(1); // answered from the last check, not asked again
+
+    const wrongKeys = answer({ status: 401, code: 'unauthenticated' });
+    wrongKeys.svc.check();
+    await vi.waitFor(() => expect(wrongKeys.svc.check()).toBe('rejected'));
+
+    const down = answer({ code: 'ECONNREFUSED' });
+    down.svc.check();
+    await vi.waitFor(() => expect(down.svc.check()).toBe('unreachable'));
   });
 });

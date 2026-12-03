@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import {
   AccessToken, IngressClient, IngressInput, RoomConfiguration, RoomServiceClient, TrackSource,
 } from 'livekit-server-sdk';
@@ -27,6 +27,11 @@ export type MediaJoin = {
 
 export type Ingest = { ingressId: string; url: string; streamKey: string };
 
+/** Whether the media server takes FAITH's keys: `rejected` means wrong key or secret for that address. */
+export type MediaCheck = 'ok' | 'rejected' | 'unreachable' | 'checking' | 'off';
+const CHECK_EVERY_MS = 5 * 60_000;
+const CHECK_TIMEOUT_MS = 8_000;
+
 const SOURCES: Record<MediaSource, TrackSource[]> = {
   camera: [TrackSource.CAMERA],
   microphone: [TrackSource.MICROPHONE],
@@ -49,12 +54,51 @@ const isNotFound = (err: unknown) => {
  * while chat keeps working.
  */
 @Injectable()
-export class MediaService {
+export class MediaService implements OnApplicationBootstrap {
   readonly provider = env.MEDIA_PROVIDER;
   /** What a fake server was asked to do, for tests. */
   readonly fakeCalls: { op: string; room: string; identity?: string }[] = [];
   private roomClient?: RoomServiceClient;
   private ingressClient?: IngressClient;
+  private lastCheck: { at: number; result: Exclude<MediaCheck, 'checking'> } | null = null;
+  private probing = false;
+
+  onApplicationBootstrap() {
+    this.check();
+  }
+
+  /**
+   * Whether the media server accepts FAITH's keys, from a call it must authorise (listing rooms).
+   * Never waits: it answers from the last check and refreshes in the background at most every five
+   * minutes, so health checks stay instant and the media server is not asked on every ping.
+   */
+  check(): MediaCheck {
+    if (this.provider === 'none') return 'off';
+    if (this.provider === 'fake') return 'ok';
+    if ((!this.lastCheck || Date.now() - this.lastCheck.at > CHECK_EVERY_MS) && !this.probing) void this.probe();
+    return this.lastCheck?.result ?? 'checking';
+  }
+
+  private async probe() {
+    this.probing = true;
+    let timer: NodeJS.Timeout | undefined;
+    let result: Exclude<MediaCheck, 'checking' | 'off'>;
+    try {
+      await Promise.race([
+        this.api().listRooms(),
+        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timed out')), CHECK_TIMEOUT_MS); }),
+      ]);
+      result = 'ok';
+    } catch (err) {
+      const e = err as { status?: number; code?: string; message?: string };
+      result = e.status === 401 || e.status === 403 || e.code === 'unauthenticated' || e.code === 'permission_denied' ? 'rejected' : 'unreachable';
+      logger.warn({ status: e.status, code: e.code, err: e.message }, `media server check: ${result}`);
+    } finally {
+      clearTimeout(timer);
+      this.probing = false;
+    }
+    this.lastCheck = { at: Date.now(), result };
+  }
 
   get enabled() {
     return this.provider !== 'none';
@@ -74,6 +118,7 @@ export class MediaService {
   }
 
   private api() {
+    if (this.roomClient) return this.roomClient;
     const [key, secret] = this.keys();
     const host = env.LIVEKIT_URL!.replace(/^ws/, 'http');
     this.roomClient ??= new RoomServiceClient(host, key, secret);
