@@ -2026,6 +2026,9 @@
       "more": "{count} more",
       "presenting": "{name} is presenting",
       "deviceError": "The camera or microphone is unavailable. Check the browser permission.",
+      "deviceBlocked": "Camera or microphone access is blocked. In a browser: click the lock next to the address, allow Camera and Microphone, then reload the page. In the FAITH app for Windows: install the latest version from the Download page.",
+      "deviceBusy": "Another program is using the camera or microphone. Close it (Zoom, Skype and the like) and try again.",
+      "deviceMissing": "No camera or microphone was found. Connect one or choose another device.",
       "left": "You left the call",
       "removed": "The host removed you from the call",
       "elsewhere": "You joined this call from another tab or device",
@@ -2036,8 +2039,7 @@
       "name": "Your name",
       "namePlaceholder": "How others will see you",
       "join": "Join now",
-      "ask": "Ask to join",
-      "permission": "Allow the camera and microphone in your browser so others can see and hear you."
+      "ask": "Ask to join"
     },
     "meet": {
       "title": "Meetings",

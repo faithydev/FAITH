@@ -5,7 +5,7 @@ import { createLocalAudioTrack, createLocalVideoTrack, VideoPresets, type LocalA
 import { Loader2, Mic, MicOff, Video, VideoOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Avatar, type AvChoices } from './call';
+import { Avatar, DEVICE_MESSAGE, deviceProblem, type AvChoices, type DeviceProblem } from './call';
 
 const STORE = 'faith-av';
 
@@ -69,7 +69,7 @@ export function PreJoin({ title, subtitle, askName, joinLabel, busy, onJoin, not
   const [name, setName] = useState('');
   const [camTrack, setCamTrack] = useState<LocalVideoTrack | null>(null);
   const [micTrack, setMicTrack] = useState<LocalAudioTrack | null>(null);
-  const [blocked, setBlocked] = useState(false);
+  const [problem, setProblem] = useState<DeviceProblem | null>(null);
   const el = useRef<HTMLVideoElement>(null);
   const cams = useDevices('videoinput', !!camTrack);
   const mics = useDevices('audioinput', !!micTrack);
@@ -80,8 +80,15 @@ export function PreJoin({ title, subtitle, askName, joinLabel, busy, onJoin, not
     let made: LocalVideoTrack | undefined;
     let gone = false;
     createLocalVideoTrack({ deviceId: videoDeviceId, resolution: VideoPresets.h720.resolution })
-      .then((tr) => { if (gone) tr.stop(); else { made = tr; setCamTrack(tr); setBlocked(false); } })
-      .catch(() => { setBlocked(true); setVideo(false); });
+      .then((tr) => { if (gone) tr.stop(); else { made = tr; setCamTrack(tr); setProblem(null); } })
+      .catch((err: unknown) => {
+        if (gone) return;
+        const p = deviceProblem(err);
+        // A camera remembered from another day may be gone: fall back to the default one.
+        if (p === 'missing' && videoDeviceId) return setVideoDeviceId(undefined);
+        setProblem(p);
+        setVideo(false);
+      });
     return () => { gone = true; made?.stop(); };
   }, [video, videoDeviceId]);
 
@@ -91,7 +98,13 @@ export function PreJoin({ title, subtitle, askName, joinLabel, busy, onJoin, not
     let gone = false;
     createLocalAudioTrack({ deviceId: audioDeviceId, echoCancellation: true, noiseSuppression: true })
       .then((tr) => { if (gone) tr.stop(); else { made = tr; setMicTrack(tr); } })
-      .catch(() => { setBlocked(true); setAudio(false); });
+      .catch((err: unknown) => {
+        if (gone) return;
+        const p = deviceProblem(err);
+        if (p === 'missing' && audioDeviceId) return setAudioDeviceId(undefined);
+        setProblem(p);
+        setAudio(false);
+      });
     return () => { gone = true; made?.stop(); };
   }, [audio, audioDeviceId]);
 
@@ -145,7 +158,7 @@ export function PreJoin({ title, subtitle, askName, joinLabel, busy, onJoin, not
             {cams.map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label || d.deviceId.slice(0, 8)}</option>)}
           </select>
         </div>
-        {blocked && <p className="mt-3 text-sm text-warning">{t('live.prejoin.permission')}</p>}
+        {problem && <p role="alert" className="mt-3 text-sm text-warning">{t(DEVICE_MESSAGE[problem])}</p>}
       </div>
       <div className="text-center lg:text-start">
         <h1 className="font-display text-3xl font-semibold tracking-tight">{title}</h1>

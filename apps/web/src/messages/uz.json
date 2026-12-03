@@ -2026,6 +2026,9 @@
       "more": "Yana {count} kishi",
       "presenting": "{name} ekranini koʻrsatmoqda",
       "deviceError": "Kamera yoki mikrofon ishlamayapti. Brauzer ruxsatini tekshiring.",
+      "deviceBlocked": "Kamera yoki mikrofonga ruxsat yoʻq. Brauzerda: manzil yonidagi qulf belgisini bosing, Kamera va Mikrofonga ruxsat bering, soʻng sahifani yangilang. Windows uchun FAITH ilovasida: Yuklab olish sahifasidan eng yangi versiyani oʻrnating.",
+      "deviceBusy": "Kamera yoki mikrofonni boshqa dastur band qilgan. Uni yoping (Zoom, Skype va shu kabilar) va qayta urinib koʻring.",
+      "deviceMissing": "Kamera yoki mikrofon topilmadi. Qurilmani ulang yoki boshqasini tanlang.",
       "left": "Siz qoʻngʻiroqdan chiqdingiz",
       "removed": "Tashkilotchi sizni qoʻngʻiroqdan chiqardi",
       "elsewhere": "Siz bu qoʻngʻiroqqa boshqa oyna yoki qurilmadan kirdingiz",
@@ -2036,8 +2039,7 @@
       "name": "Ismingiz",
       "namePlaceholder": "Boshqalar sizni shunday koʻradi",
       "join": "Hozir qoʻshilish",
-      "ask": "Kirishga ruxsat soʻrash",
-      "permission": "Sizni koʻrishlari va eshitishlari uchun brauzerda kamera va mikrofonga ruxsat bering."
+      "ask": "Kirishga ruxsat soʻrash"
     },
     "meet": {
       "title": "Uchrashuvlar",

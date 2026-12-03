@@ -2026,6 +2026,9 @@
       "more": "{count} kişi daha",
       "presenting": "{name} ekranını paylaşıyor",
       "deviceError": "Kamera veya mikrofon kullanılamıyor. Tarayıcı iznini kontrol edin.",
+      "deviceBlocked": "Kamera veya mikrofon erişimi engellendi. Tarayıcıda: adresin yanındaki kilide tıklayın, kamera ve mikrofona izin verin, ardından sayfayı yenileyin. Windows için FAITH uygulamasında: İndirme sayfasından en son sürümü yükleyin.",
+      "deviceBusy": "Kamerayı veya mikrofonu başka bir program kullanıyor. Onu kapatın (Zoom, Skype vb.) ve tekrar deneyin.",
+      "deviceMissing": "Kamera veya mikrofon bulunamadı. Bir cihaz bağlayın ya da başka bir cihaz seçin.",
       "left": "Aramadan ayrıldınız",
       "removed": "Düzenleyen sizi aramadan çıkardı",
       "elsewhere": "Bu aramaya başka bir sekmeden veya cihazdan katıldınız",
@@ -2036,8 +2039,7 @@
       "name": "Adınız",
       "namePlaceholder": "Başkaları sizi böyle görecek",
       "join": "Şimdi katıl",
-      "ask": "Katılmak için izin iste",
-      "permission": "Sizi görüp duyabilmeleri için tarayıcıda kamera ve mikrofona izin verin."
+      "ask": "Katılmak için izin iste"
     },
     "meet": {
       "title": "Toplantılar",

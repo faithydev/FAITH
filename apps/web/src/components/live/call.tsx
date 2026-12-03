@@ -9,7 +9,7 @@ import {
 } from '@livekit/components-react';
 import { LIVE_REACTIONS } from '@faith/config';
 import {
-  ConnectionQuality, ConnectionState, DisconnectReason, RoomEvent, ScreenSharePresets, Track, VideoPresets, type Participant, type RoomOptions,
+  ConnectionQuality, ConnectionState, DisconnectReason, MediaDeviceFailure, RoomEvent, ScreenSharePresets, Track, VideoPresets, type Participant, type RoomOptions,
 } from 'livekit-client';
 import {
   ChevronUp, Hand, Maximize2, MessageSquare, Mic, MicOff, Monitor, MonitorOff, MoreHorizontal, PhoneOff, Pin, PinOff, Send, Smile,
@@ -73,6 +73,23 @@ export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md'
   );
 }
 
+export type DeviceProblem = 'blocked' | 'busy' | 'missing' | 'other';
+
+/** Why a camera or microphone did not start: blocked by the browser or app, busy elsewhere, or not there. */
+export function deviceProblem(err: unknown): DeviceProblem {
+  if ((err as { name?: string } | null)?.name === 'OverconstrainedError') return 'missing';
+  const failure = typeof err === 'string' ? err : MediaDeviceFailure.getFailure(err);
+  if (failure === MediaDeviceFailure.PermissionDenied) return 'blocked';
+  if (failure === MediaDeviceFailure.DeviceInUse) return 'busy';
+  if (failure === MediaDeviceFailure.NotFound) return 'missing';
+  return 'other';
+}
+
+/** The sentence for each problem, each one saying what to do about it. */
+export const DEVICE_MESSAGE = {
+  blocked: 'live.call.deviceBlocked', busy: 'live.call.deviceBusy', missing: 'live.call.deviceMissing', other: 'live.call.deviceError',
+} as const satisfies Record<DeviceProblem, string>;
+
 /** The room itself: connects, plays everyone's audio, and hands the room to its children. */
 export function CallRoom({ url, token, choices, onLeave, children }: {
   url: string; token: string; choices: AvChoices; onLeave: (reason?: DisconnectReason) => void; children: ReactNode;
@@ -88,7 +105,7 @@ export function CallRoom({ url, token, choices, onLeave, children }: {
       options={roomOptions}
       onDisconnected={onLeave}
       onError={() => mediaError(t('errors.MEDIA_SERVER_ERROR'))}
-      onMediaDeviceFailure={() => toast.error(t('live.call.deviceError'))}
+      onMediaDeviceFailure={(failure) => toast.error(t(DEVICE_MESSAGE[deviceProblem(failure)]))}
       className="contents"
     >
       <RoomAudioRenderer />
@@ -354,13 +371,13 @@ export type Panel = 'chat' | 'people' | 'lobby' | null;
 export function MediaToggles({ screen = true }: { screen?: boolean }) {
   const t = useTranslations();
   const { localParticipant, isMicrophoneEnabled, isCameraEnabled, isScreenShareEnabled } = useLocalParticipant();
-  const deviceError = t('live.call.deviceError');
+  const failed = useCallback((err: unknown) => toast.error(t(DEVICE_MESSAGE[deviceProblem(err)])), [t]);
   const toggleMic = useCallback(() => {
-    localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled).catch(() => toast.error(deviceError));
-  }, [localParticipant, isMicrophoneEnabled, deviceError]);
+    localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled).catch(failed);
+  }, [localParticipant, isMicrophoneEnabled, failed]);
   const toggleCam = useCallback(() => {
-    localParticipant.setCameraEnabled(!isCameraEnabled).catch(() => toast.error(deviceError));
-  }, [localParticipant, isCameraEnabled, deviceError]);
+    localParticipant.setCameraEnabled(!isCameraEnabled).catch(failed);
+  }, [localParticipant, isCameraEnabled, failed]);
 
   // Ctrl+D and Ctrl+E, as in Google Meet.
   useEffect(() => {
