@@ -239,6 +239,44 @@ unda Widevine yo'q, DRM video ochilmaydi; buning uchun ilovani castlabs ECS Elec
 kerak. FairPlay uchun VdoCipher Apple sertifikatini o'zi boshqaradi. Narx: VdoCipher yillik paket
 (~$149/yil dan), 30 kunlik bepul sinov bor.
 
+### 3.17. Jonli aloqa: chat, ovozli xonalar, uchrashuvlar va efir (yangi, 3-dekabr)
+
+Zoom, Google Meet va Discord'ning asosiy imkoniyatlari FAITH ichida, brauzerda, hech narsa
+o'rnatmasdan. Video va ovoz **LiveKit** media-serveri orqali o'tadi (ochiq kodli; avval LiveKit
+Cloud'ning bepul tarifi, keyin xohlasangiz o'z AWS serveringiz). Kalit qo'yilmaguncha chat ishlaydi,
+qo'ng'iroqlar esa "hali yoqilmagan" deb ko'rsatiladi. Sozlash: `docs/LIVE.md`.
+
+- **Hamjamiyat "makoni" (Discord kabi)** — `/space/<slug>`: matnli kanallar va ovozli xonalar.
+  Xabar hammaga darhol yetadi (WebSocket), javob (reply), reaksiya, tahrirlash, o'chirish, "yozmoqda…",
+  o'qilmagan belgisi, eski xabarlarni yuklash, kim onlaynligi. Ovozli xonaga bir bosishda kiriladi,
+  kamera va ekran ulashish ham bor; chatni o'qib yurganda ovoz uzilmaydi. Moderatorlar kanal ochadi,
+  o'chiradi, xabarni o'chiradi, odamni ovozli xonadan chiqaradi. Ban berilgan odam chat va ovozdan
+  darhol uziladi. Har bir mavjud hamjamiyatga ovozli xona avtomatik qo'shildi.
+- **Uchrashuvlar (Zoom/Meet kabi)** — `/app/meetings` va `/meet/abc-defg-hij`: darhol yoki
+  rejalashtirilgan uchrashuv, havola, kirishdan oldin kamera va mikrofonni tekshirish, kutish zali,
+  akkauntsiz mehmonlar (xost ruxsat bersa), ekran ulashish, chat, qo'l ko'tarish, reaksiyalar,
+  spiker kattaroq ko'rinadi, ulanish sifati. Xost: ovozini o'chirish, chiqarish (qaytib kira olmaydi),
+  yordamchi xost, qulflash, hamma uchun tugatish. Hamjamiyat uchrashuvi faqat a'zolarga.
+  Ctrl+D mikrofon, Ctrl+E kamera.
+- **Shaxsiy xabarlar** jonli bo'ldi va ichidan bir bosishda video qo'ng'iroq qilinadi
+  (suhbatdoshlar to'g'ridan-to'g'ri kiradi, boshqa odam havolani olsa ham kutish zalida qoladi).
+- **Jonli efir** — `/app/creator/live`, studiya `/studio/<id>`, tomosha `/live/<id>`, ro'yxat
+  `/live`: kamera yoki ekran bilan brauzerdan efir, yoki OBS (RTMP manzil va kalit). Jonli chat,
+  uchib chiqadigan reaksiyalar, tomoshabinlar soni, "so'z so'rash" va tomoshabinni sahnaga chiqarish
+  (5 kishigacha). **VIP (yopiq) hamjamiyat efiri faqat a'zolarga**, tomoshabin ismi kadr ustida suzib
+  yuradi; efir boshlanganda a'zolarga bildirishnoma ketadi. Tashlab ketilgan efir 12 soatda o'zi tugaydi.
+- **Xavfsizlik**: har bir kanal, suhbat va efirga obuna serverda bazadan tekshiriladi; WebSocket
+  faqat FAITH saytidan va bir daqiqalik imzolangan chipta bilan ochiladi (chipta manzilda emas);
+  xabarlar oqimi cheklangan (5 xabar / 5 soniya); media-token 6 soat, ishtirokchi o'z ismi yoki
+  rolini o'zgartira olmaydi; OBS kaliti bazada shifrlangan; har 5 daqiqada sessiya va a'zolik qayta
+  tekshiriladi (chiqib ketgan yoki muddati tugagan a'zo uziladi).
+
+Cheklovlar: LiveKit Cloud bepul tarifi — oyiga ~5000 qatnashuvchi-daqiqa va bir vaqtda 100 kishi;
+limit tugasa yangi ulanishlar to'xtaydi, pul yechilmaydi. Ko'proq kerak bo'lsa — o'z serveringiz
+(`docs/LIVE.md`, AWS bo'limi). OBS (RTMP) LiveKit Cloud'da ishlaydi, lokal sinovda tekshirilmagan.
+Efirni yozib olish (recording) va jonli subtitr hali yo'q. Kompyuter ilovasida ekran ulashish uchun
+ilovaning yangi versiyasi kerak. API bitta nusxada ishlaydi; bir nechta nusxa uchun Redis kerak.
+
 ---
 
 ## 4. Nima haqiqiy, nima hali simulyatsiya
@@ -258,6 +296,7 @@ Bu bo'lim muhim: platforma **hali haqiqiy pul qabul qilmaydi**.
 | Valyuta kurslari | **Haqiqiy** | Markaziy bank, cbu.uz |
 | AI | Demo | Anthropic kaliti qo'yilsa haqiqiy bo'ladi |
 | Bog'langan kartalar | **Faqat saqlanadi** | Karta turi va oxirgi 4 raqam saqlanadi; hech narsa yechilmaydi. Haqiqiy bog'lash (token) Payme/Click bilan 1-bosqichda |
+| Jonli chat, ovozli xonalar, uchrashuvlar, efir | **Tayyor, kalit kutadi** | Chat darhol ishlaydi. Video va ovoz Render'ga `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` qo'yilganda yoqiladi (`docs/LIVE.md`) |
 | Video himoyasi | **Brauzer darajasida** | Suv belgisi, pauza, bo'lakli oqim, bitta qurilma, skrinshotga ogohlantirish va blok, IDM'ga yopiq. Yozuvda qora ekran: kompyuter ilovasida bor; brauzerda — DRM bilan, 2-bosqich |
 | Huquqiy hujjatlar | **Tekshirilmagan** | Shartlar va maxfiylik siyosati yuristdan o'tmagan; platforma huquqiy talablarga mos deb da'vo qilinmaydi |
 
@@ -396,7 +435,8 @@ Bepul Render serveri 15 daqiqa ishlatilmasa uxlaydi. 16-noyabrdan u uxlamaydi: A
 | Kurslar | ✓ | ✓ (bo'lim, dars, progress, **video darslar**) | Test, sertifikat, drip — 2-bosqich |
 | **Video himoyasi (suv belgisi, pauza, yuklab olishsiz)** | qisman | ✓ | DRM — 2-bosqich |
 | **Jonli karta (UZCARD/HUMO/Visa... raqamdan aniqlanadi)** | — | ✓ | Payme/Click token — 1-bosqich |
-| Hamjamiyat / chat | ✓ | ✓ (kanal, post, izoh) | Real vaqtli chat — 2-bosqich |
+| Hamjamiyat / chat | ✓ | ✓ (kanal, post, izoh, **jonli chat va ovozli xonalar**) | — |
+| **Video uchrashuvlar (Zoom/Meet kabi) va jonli efir** | qisman | ✓ (kutish zali, mehmonlar, ekran, OBS, VIP efir) | Yozib olish, subtitr |
 | Sotuvchining oylik obunalari (a'zolik) | ✓ asosiy model | Qisman (MEMBERSHIP mahsulot turi bor) | **To'liq takroriy to'lov — 2-bosqich, 1-o'rin** |
 | Telegram / Discord orqali kirish | ✓ | — | Telegram avtomatik kirish va chiqarish — 2-bosqich |
 | To'lov havolalari | ✓ | ✓ | — |
@@ -491,7 +531,10 @@ Tartib bo'yicha:
 5. [ ] **Upsell va order bump** — to'lov sahifasida qo'shimcha taklif.
 6. [ ] **Bo'lib to'lash** (3, 6, 12 oy) — hamkor qo'llasa.
 7. [ ] **Band qilish** — 1:1 maslahat, konsultatsiya, tadbirlar, taqvim integratsiyasi.
-8. [ ] **Real vaqtli hamjamiyat chati.**
+8. [x] **Real vaqtli hamjamiyat chati** — kanallar, ovozli xonalar, uchrashuvlar va jonli efir (3.17).
+       - [ ] Efirni yozib olish va a'zolarga qayta ko'rsatish (LiveKit Egress → R2).
+       - [ ] Jonli subtitr va AI xulosa; fon xiralashtirish; xonalarga bo'lish (breakout).
+       - [ ] Kompyuter ilovasida ekran ulashish oynasi (Electron `setDisplayMediaRequestHandler`).
 9. [ ] **Frilans escrow** — pul bosqich tasdiqlanguncha platformada ushlab turiladi
        (1-bosqichdagi hamkor va yurist bilan).
 
@@ -550,7 +593,7 @@ bo'yicha tekshiriladi; shikoyatga belgilangan muddatda javob beriladi.
 - [ ] Ommaviy API hujjati, SDK'larni npm'ga chiqarish, dasturchilar uchun sandbox.
 - [ ] Ijtimoiy tarmoqlardan metrikalarni rasmiy ulanish orqali olish (qo'lda kiritish o'rniga).
 - [ ] Jismoniy mahsulotlar (`marketplace.physicalProducts` flag'i ortida) — agar biznes xohlasa.
-- [ ] Jonli efir va video transkodlash (`creator.liveStreaming` flag'i ortida).
+- [x] Jonli efir (3.17). [ ] Yuklangan videoni transkodlash (HLS).
 
 ---
 

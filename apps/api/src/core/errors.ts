@@ -17,6 +17,8 @@ export const forbidden = (code = 'FORBIDDEN') => new AppError(403, code);
 export const notFound = (code = 'NOT_FOUND') => new AppError(404, code);
 export const conflict = (code: string, details?: unknown) => new AppError(409, code, details);
 export const tooMany = (code = 'RATE_LIMITED') => new AppError(429, code);
+export const gone = (code: string) => new AppError(410, code);
+export const unavailable = (code: string) => new AppError(503, code);
 
 const statusCodes: Record<number, string> = {
   400: 'BAD_REQUEST', 401: 'UNAUTHENTICATED', 403: 'FORBIDDEN', 404: 'NOT_FOUND',

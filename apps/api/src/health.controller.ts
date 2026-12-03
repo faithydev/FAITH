@@ -34,6 +34,8 @@ export class HealthController {
         email: env.EMAIL_DRIVER,
         ai: env.ANTHROPIC_API_KEY ? 'anthropic' : 'demo',
         queue: env.REDIS_URL ? 'bullmq' : 'postgres-polling',
+        // Calls, voice rooms and broadcasts: `livekit` once LIVEKIT_* keys are set, else `none`.
+        media: env.MEDIA_PROVIDER,
       },
     };
   }

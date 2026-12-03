@@ -1,7 +1,7 @@
 import { Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Req, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
-  channelBody, commentBody, communityBody, courseBody, creatorProfileBody, drmUploadBody, drmVideoBody, lessonAccessBody, lessonBody, lessonVideoBody,
+  commentBody, communityBody, courseBody, creatorProfileBody, drmUploadBody, drmVideoBody, lessonAccessBody, lessonBody, lessonVideoBody,
   memberModerationBody, postBody, sectionBody,
 } from '@faith/validators';
 import type { Request, Response } from 'express';
@@ -248,7 +248,7 @@ export class CreatorController {
 
   @Post('communities') @RequirePermission('community.manage')
   createCommunity(@Auth() a: AuthContext, @ZBody(communityBody) b: z.infer<typeof communityBody>) {
-    return this.creator.createCommunity(a.user.id, b);
+    return this.creator.createCommunity(a.user.id, b, a.user.locale);
   }
 
   @Post('communities/:slug/join')
@@ -269,11 +269,6 @@ export class CreatorController {
   @Post('posts/:id/hide') @HttpCode(200)
   hide(@Auth() a: AuthContext, @Param('id') id: string) {
     return this.creator.hidePost(id, a.user.id);
-  }
-
-  @Post('communities/:id/channels')
-  channel(@Auth() a: AuthContext, @Param('id') id: string, @ZBody(channelBody) b: z.infer<typeof channelBody>) {
-    return this.creator.addChannel(id, a.user.id, b.name);
   }
 
   @Get('communities/:id/members')

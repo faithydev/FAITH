@@ -64,6 +64,16 @@ const schema = z.object({
    */
   DRM_PROVIDER: z.enum(['none', 'vdocipher', 'fake']).default(process.env.VDOCIPHER_API_SECRET ? 'vdocipher' : 'none'),
   VDOCIPHER_API_SECRET: z.string().optional(),
+  /**
+   * The media server for meetings, voice rooms and live broadcasts. `livekit` works with
+   * LiveKit Cloud (free Build plan: no card, hard monthly cap, never billed) or a self-hosted
+   * LiveKit server; `none` keeps chat live and switches calls off. `fake` is for tests only.
+   */
+  MEDIA_PROVIDER: z.enum(['none', 'livekit', 'fake']).default(process.env.LIVEKIT_API_SECRET ? 'livekit' : 'none'),
+  /** wss://<project>.livekit.cloud, or wss://media.example.com for a self-hosted server. */
+  LIVEKIT_URL: z.string().optional(),
+  LIVEKIT_API_KEY: z.string().optional(),
+  LIVEKIT_API_SECRET: z.string().optional(),
   ANTHROPIC_API_KEY: z.string().optional(),
   AI_MODEL: z.string().default('claude-opus-5-5'),
   GOOGLE_CLIENT_ID: z.string().optional(),
@@ -95,6 +105,12 @@ function load(): Env {
   if (env.EMAIL_DRIVER === 'smtp' && !env.SMTP_URL) throw new Error('EMAIL_DRIVER=smtp needs SMTP_URL.');
   if (env.DRM_PROVIDER === 'vdocipher' && !env.VDOCIPHER_API_SECRET) throw new Error('DRM_PROVIDER=vdocipher needs VDOCIPHER_API_SECRET.');
   if (env.DRM_PROVIDER === 'fake' && env.NODE_ENV === 'production') throw new Error('DRM_PROVIDER=fake cannot run in production.');
+  if (env.MEDIA_PROVIDER === 'livekit') {
+    const missing = (['LIVEKIT_URL', 'LIVEKIT_API_KEY', 'LIVEKIT_API_SECRET'] as const).filter((k) => !env[k]);
+    if (missing.length) throw new Error(`MEDIA_PROVIDER=livekit needs ${missing.join(', ')}.`);
+    if (!/^wss?:\/\//.test(env.LIVEKIT_URL!)) throw new Error('LIVEKIT_URL must start with wss:// (or ws:// on a development machine).');
+  }
+  if (env.MEDIA_PROVIDER === 'fake' && env.NODE_ENV === 'production') throw new Error('MEDIA_PROVIDER=fake cannot run in production.');
   if (env.NODE_ENV === 'production' && !env.PUBLIC_DEMO) {
     if (env.PAYMENT_PROVIDER === 'mock' || env.ALLOW_MOCK_PAYMENTS) {
       throw new Error('The mock payment provider cannot run with NODE_ENV=production.');

@@ -47,6 +47,8 @@ const env = {
   EMAIL_DRIVER: 'dev',
   ANTHROPIC_API_KEY: '',
   DRM_PROVIDER: 'fake',
+  MEDIA_PROVIDER: 'fake',
+  LIVEKIT_API_SECRET: '',
   VDOCIPHER_API_SECRET: '',
   REDIS_URL: '',
 };

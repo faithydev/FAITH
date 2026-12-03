@@ -69,6 +69,10 @@ export class RemovalService {
         await tx.course.updateMany({ where: { creatorId: owner, status: 'PUBLISHED' }, data: { status: 'ARCHIVED' } });
         await tx.community.updateMany({ where: { ownerId: owner }, data: { visibility: 'PRIVATE' } });
         await tx.post.updateMany({ where: { authorId: owner, status: 'VISIBLE' }, data: { status: 'REMOVED' } });
+        await tx.channelMessage.updateMany({ where: { authorId: owner, status: 'VISIBLE' }, data: { status: 'REMOVED' } });
+        await tx.liveChatMessage.updateMany({ where: { authorId: owner, status: 'VISIBLE' }, data: { status: 'REMOVED' } });
+        await tx.liveStream.updateMany({ where: { hostId: owner, status: { in: ['SCHEDULED', 'LIVE'] } }, data: { status: 'ENDED', endedAt: now } });
+        await tx.meeting.updateMany({ where: { hostId: owner, endedAt: null }, data: { endedAt: now } });
         await tx.customerReview.updateMany({ where: { userId: owner, status: 'VISIBLE' }, data: { status: 'HIDDEN' } });
         await tx.appListing.updateMany({ where: { developerId: owner, status: { in: ['PUBLISHED', 'IN_REVIEW'] } }, data: { status: 'SUSPENDED' } });
         await tx.advertisement.updateMany({ where: { createdById: owner, status: { in: ['ACTIVE', 'PENDING_REVIEW', 'PAUSED'] } }, data: { status: 'ENDED' } });

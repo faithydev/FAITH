@@ -520,7 +520,16 @@ export const communityBody = z.object({
   productId: z.string().nullable().optional(),
   grantPlanKey: z.string().max(40).nullable().optional(),
 });
-export const channelBody = z.object({ name: z.string().trim().min(1).max(60) });
+export const channelBody = z.object({
+  name: z.string().trim().min(1).max(60),
+  /** CHAT carries live messages; VOICE is a drop-in voice and video room. */
+  kind: z.enum(['CHAT', 'VOICE']).default('CHAT'),
+  topic: z.string().trim().max(200).optional(),
+});
+export const channelUpdateBody = z.object({
+  name: z.string().trim().min(1).max(60).optional(),
+  topic: z.string().trim().max(200).nullable().optional(),
+});
 export const postBody = z.object({
   title: shortText,
   body: longText,
@@ -546,6 +555,37 @@ export const conversationBody = z.object({
   refId: z.string().max(60).optional(),
 });
 export const messageBody = z.object({ body: z.string().trim().min(1).max(4000) });
+
+// --- Live: chat, voice rooms, meetings, broadcasts ---------------------------
+
+const id = z.string().min(1).max(64);
+export const chatMessageBody = z.object({ body: z.string().trim().min(1).max(4000), replyToId: id.optional() });
+export const chatEditBody = z.object({ body: z.string().trim().min(1).max(4000) });
+export const reactionBody = z.object({ emoji: z.string().min(1).max(16) });
+export const voiceKickBody = z.object({ userId: id });
+export const meetingBody = z.object({
+  title: z.string().trim().max(120).optional(),
+  /** A community meeting is for that community's members only. */
+  communityId: id.optional(),
+  scheduledAt: z.coerce.date().optional(),
+  waitingRoom: z.boolean().optional(),
+  allowGuests: z.boolean().optional(),
+  muteOnEntry: z.boolean().optional(),
+});
+export const meetingJoinBody = z.object({ name: z.string().max(80).optional() });
+export const knockDecisionBody = z.object({ admit: z.boolean() });
+export const meetingModerationBody = z.object({
+  action: z.enum(['mute', 'remove', 'lock', 'unlock', 'end', 'cohost']),
+  identity: z.string().min(1).max(80).optional(),
+});
+export const streamBody = z.object({
+  title: z.string().trim().min(1).max(120),
+  description: z.string().trim().max(2000).optional(),
+  communityId: id.optional(),
+  scheduledAt: z.coerce.date().optional(),
+});
+export const stageBody = z.object({ userId: id, on: z.boolean() });
+export const liveChatBody = z.object({ body: z.string().trim().min(1).max(500) });
 
 // --- Developer --------------------------------------------------------------
 

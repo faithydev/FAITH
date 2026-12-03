@@ -4,7 +4,7 @@ import type { Me } from '@/lib/types';
 import {
   BarChart3, Bell, BookOpen, Bot, Briefcase, Code2, CreditCard, FileCheck2, FolderKanban, Heart, KeyRound, Layers, Library,
   LayoutDashboard, Megaphone, MessageSquare, Package, Plus, Receipt, ScrollText, Search, Settings, ShieldCheck, Sparkles, Store,
-  Users, Wallet, Webhook, Workflow, type LucideIcon, FlaskConical, LifeBuoy, Gavel,
+  Users, Wallet, Webhook, Workflow, type LucideIcon, FlaskConical, LifeBuoy, Gavel, Radio, Video,
 } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -31,7 +31,7 @@ const WORKSPACE_ITEMS: Record<string, Item[]> = {
     { href: '/app/creator', key: 'overview', icon: LayoutDashboard, exact: true }, { href: '/app/creator/content', key: 'content', icon: Layers },
     { href: '/app/creator/campaigns', key: 'campaigns', icon: Megaphone }, { href: '/app/creator/submissions', key: 'submissions', icon: FileCheck2 },
     { href: '/app/creator/earnings', key: 'earnings', icon: Wallet }, { href: '/app/creator/courses', key: 'courses', icon: BookOpen },
-    { href: '/app/creator/community', key: 'community', icon: Users },
+    { href: '/app/creator/community', key: 'community', icon: Users }, { href: '/app/creator/live', key: 'live', icon: Radio },
   ],
   work: [
     { href: '/app/work', key: 'overview', icon: LayoutDashboard, exact: true }, { href: '/app/work/applications', key: 'applications', icon: FileCheck2 },
@@ -55,7 +55,8 @@ const WORKSPACE_ITEMS: Record<string, Item[]> = {
 };
 
 const SHARED: Item[] = [
-  { href: '/app/messages', key: 'messages', icon: MessageSquare }, { href: '/app/notifications', key: 'notifications', icon: Bell },
+  { href: '/app/messages', key: 'messages', icon: MessageSquare }, { href: '/app/meetings', key: 'meetings', icon: Video },
+  { href: '/app/notifications', key: 'notifications', icon: Bell },
   { href: '/app/ai', key: 'ai', icon: Sparkles }, { href: '/app/automations', key: 'automations', icon: Workflow },
   { href: '/app/billing', key: 'billing', icon: CreditCard }, { href: '/app/settings', key: 'settings', icon: Settings },
 ];

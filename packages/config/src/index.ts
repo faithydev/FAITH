@@ -177,6 +177,20 @@ export type Feature = (typeof FEATURES)[number];
 export const FREE_LIMITS = { products: 25, automations: 2, aiRequestsPerDay: 10 } as const;
 export const PRO_LIMITS = { products: 1000, automations: 50, aiRequestsPerDay: 500 } as const;
 
+// ---------------------------------------------------------------------------
+// Live: chat, voice rooms, meetings, broadcasts
+// ---------------------------------------------------------------------------
+
+/** Reactions offered on chat messages and during broadcasts; the API refuses anything else. */
+export const LIVE_REACTIONS = ['👍', '❤️', '😂', '🔥', '🎉', '😮', '😢', '👏', '🙏', '💯', '🚀', '👀'] as const;
+export type LiveReaction = (typeof LIVE_REACTIONS)[number];
+
+/**
+ * People per room at once. LiveKit Cloud's free plan caps a whole project at 100 concurrent
+ * participants; a self-hosted server is limited only by its machine.
+ */
+export const LIVE_LIMITS = { meeting: 100, voice: 50, channelsPerCommunity: 50, openMeetingsPerHost: 20 } as const;
+
 /** Modules that exist as data and API but are switched by flag until infrastructure exists. */
 export const FLAGS = {
   liveStreaming: 'creator.liveStreaming',

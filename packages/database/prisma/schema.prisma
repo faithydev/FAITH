@@ -105,6 +105,12 @@ model User {
   revenueShares       RevenueShare[]
   paymentReceipts     PaymentReceipt[]
   drmVideos           DrmVideo[]
+  channelMessages     ChannelMessage[]
+  channelReactions    ChannelReaction[]
+  channelReads        ChannelRead[]
+  meetingsHosted      Meeting[]
+  streamsHosted       LiveStream[]
+  liveChat            LiveChatMessage[]
 
   @@index([status])
   @@index([createdAt])
@@ -1802,18 +1808,31 @@ model Community {
   channels CommunityChannel[]
   members  CommunityMember[]
   posts    Post[]
+  meetings Meeting[]
+  streams  LiveStream[]
 
   @@index([visibility])
   @@index([grantPlanKey])
 }
 
+enum ChannelKind {
+  CHAT
+  VOICE
+}
+
 model CommunityChannel {
-  id          String    @id @default(cuid())
+  id          String           @id @default(cuid())
   communityId String
-  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  community   Community        @relation(fields: [communityId], references: [id], onDelete: Cascade)
   name        String
-  position    Int       @default(0)
+  /// CHAT carries live messages; VOICE is a drop-in voice and video room.
+  kind        ChannelKind      @default(CHAT)
+  topic       String?
+  position    Int              @default(0)
+  createdAt   DateTime         @default(now())
   posts       Post[]
+  messages    ChannelMessage[]
+  reads       ChannelRead[]
 
   @@unique([communityId, name])
 }
@@ -1870,6 +1889,152 @@ model Comment {
   createdAt DateTime      @default(now())
 
   @@index([postId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Live: community chat, voice rooms, meetings and broadcasts
+// ---------------------------------------------------------------------------
+
+/// A message in a community chat channel, delivered live to everyone who has the channel open.
+model ChannelMessage {
+  id        String            @id @default(cuid())
+  channelId String
+  channel   CommunityChannel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User              @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  body      String
+  replyToId String?
+  replyTo   ChannelMessage?   @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies   ChannelMessage[]  @relation("MessageReplies")
+  status    ContentStatus     @default(VISIBLE)
+  editedAt  DateTime?
+  createdAt DateTime          @default(now())
+  reactions ChannelReaction[]
+
+  @@index([channelId, createdAt])
+  @@index([authorId])
+}
+
+model ChannelReaction {
+  messageId String
+  userId    String
+  emoji     String
+  createdAt DateTime       @default(now())
+  message   ChannelMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId, emoji])
+  @@index([userId])
+}
+
+/// How far a member has read a chat channel, for unread marks.
+model ChannelRead {
+  channelId  String
+  userId     String
+  lastReadAt DateTime
+  channel    CommunityChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([channelId, userId])
+  @@index([userId])
+}
+
+/// A video meeting behind its own link. Media flows through the media server, never the API.
+model Meeting {
+  id                String         @id @default(cuid())
+  /// The part of the link people share, such as abc-defg-hij.
+  code              String         @unique
+  title             String
+  hostId            String
+  host              User           @relation(fields: [hostId], references: [id], onDelete: Restrict)
+  /// When set, only this community's members (and the host) may join.
+  communityId       String?
+  community         Community?     @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  scheduledAt       DateTime?
+  waitingRoom       Boolean        @default(false)
+  allowGuests       Boolean        @default(true)
+  muteOnEntry       Boolean        @default(false)
+  locked            Boolean        @default(false)
+  cohostIds         String[]       @default([])
+  /// People the host removed; they cannot come back into this meeting.
+  removedIdentities String[]       @default([])
+  startedAt         DateTime?
+  endedAt           DateTime?
+  createdAt         DateTime       @default(now())
+  knocks            MeetingKnock[]
+
+  @@index([hostId, createdAt])
+  @@index([communityId, scheduledAt])
+}
+
+enum KnockStatus {
+  WAITING
+  ADMITTED
+  DENIED
+}
+
+/// Someone in a meeting's waiting room, until the host lets them in or turns them away.
+model MeetingKnock {
+  id         String      @id @default(cuid())
+  meetingId  String
+  meeting    Meeting     @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  userId     String?
+  name       String
+  /// The media identity they will join under.
+  identity   String
+  /// A guest proves the knock is theirs with a secret only their browser holds.
+  secretHash String
+  status     KnockStatus @default(WAITING)
+  createdAt  DateTime    @default(now())
+  decidedAt  DateTime?
+
+  @@index([meetingId, status])
+}
+
+enum StreamStatus {
+  SCHEDULED
+  LIVE
+  ENDED
+}
+
+/// A live broadcast: a host (and the guests they bring on stage) to many viewers.
+model LiveStream {
+  id          String            @id @default(cuid())
+  hostId      String
+  host        User              @relation(fields: [hostId], references: [id], onDelete: Restrict)
+  /// A private (VIP) community's stream is for its members only.
+  communityId String?
+  community   Community?        @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  title       String
+  description String            @default("")
+  status      StreamStatus      @default(SCHEDULED)
+  scheduledAt DateTime?
+  startedAt   DateTime?
+  endedAt     DateTime?
+  /// An RTMP ingest made by the media server, for OBS and other encoders.
+  ingressId   String?
+  ingressUrl  String?
+  /// Encrypted at rest.
+  streamKey   String?
+  createdAt   DateTime          @default(now())
+  chat        LiveChatMessage[]
+
+  @@index([status, startedAt])
+  @@index([communityId, status])
+  @@index([hostId, createdAt])
+}
+
+model LiveChatMessage {
+  id        String        @id @default(cuid())
+  streamId  String
+  stream    LiveStream    @relation(fields: [streamId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User          @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  body      String
+  status    ContentStatus @default(VISIBLE)
+  createdAt DateTime      @default(now())
+
+  @@index([streamId, createdAt])
 }
 
 // ---------------------------------------------------------------------------

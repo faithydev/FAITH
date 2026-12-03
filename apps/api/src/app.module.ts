@@ -22,6 +22,7 @@ import { UploadsController } from './commerce/uploads.controller';
 import { EmailService, StorageService } from './core/adapters';
 import { BackupService } from './core/backup.service';
 import { DrmService } from './core/drm.service';
+import { MediaService } from './core/media.service';
 import { BackupController } from './admin/backup.controller';
 import { AllExceptionsFilter } from './core/errors';
 import { AuditService, EventsService, FlagsService, SettingsService } from './core/platform.services';
@@ -35,6 +36,14 @@ import { LedgerService } from './finance/ledger.service';
 import { PayoutsService } from './finance/payouts.service';
 import { RatesController } from './finance/rates.controller';
 import { HealthController } from './health.controller';
+import { LiveAccess } from './live/access';
+import { ChatService } from './live/chat.service';
+import { MeetingsController, SpacesController, StreamsController } from './live/live.controller';
+import { MeetingsService } from './live/meetings.service';
+import { StreamsService } from './live/streams.service';
+import { RealtimeGateway } from './realtime/gateway';
+import { RealtimeHub } from './realtime/hub';
+import { RealtimeController } from './realtime/realtime.controller';
 import { IdentityController } from './identity/identity.controller';
 import { BadgesService } from './identity/badges';
 import { IdentityService } from './identity/identity.service';
@@ -52,7 +61,7 @@ import { WorkService } from './work/work.service';
 const shared = [
   PrismaService, AuditService, EventsService, SettingsService, FlagsService, EmailService, StorageService, BackupService,
   EntitlementsService, LedgerService, PaymentsService, PayoutsService, IdentityService, BadgesService, ProtectionService,
-  DrmService,
+  DrmService, MediaService, RealtimeHub, LiveAccess,
 ];
 
 /** Services every domain may depend on. Domains never reach into each other's internals. */
@@ -80,6 +89,14 @@ export class WorkModule {}
 @Module({ controllers: [CreatorController], providers: [CreatorService] })
 export class CreatorModule {}
 
+/** Live chat channels, voice rooms, meetings and broadcasts, and the socket that carries their events. */
+@Module({
+  controllers: [SpacesController, MeetingsController, StreamsController, RealtimeController],
+  providers: [ChatService, MeetingsService, StreamsService, RealtimeGateway],
+  exports: [MeetingsService],
+})
+export class LiveModule {}
+
 @Module({
   controllers: [DeveloperController, PublicApiController],
   providers: [DeveloperService, ApiKeyGuard],
@@ -95,6 +112,7 @@ export class DeveloperModule {}
 export class AiModule {}
 
 @Module({
+  imports: [LiveModule],
   controllers: [CommunicationController, GrowthController],
   providers: [CommunicationService, GrowthService, InsightService],
 })
@@ -110,7 +128,7 @@ export class AdminModule {}
 @Module({
   imports: [
     CoreModule, CommerceModule, RewardsModule, WorkModule, CreatorModule, DeveloperModule, AiModule,
-    CommunicationModule, AdminModule,
+    CommunicationModule, AdminModule, LiveModule,
   ],
   controllers: [HealthController, RatesController, AuthController, IdentityController, PaymentsController, BillingController, ProtectionController],
   providers: [

@@ -7,7 +7,7 @@ import { toMinor } from '@faith/money';
 import { CheckCircle2, Loader2, X, XCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Dialog } from 'radix-ui';
-import { ReactNode, useId, useState, useTransition } from 'react';
+import { ReactNode, useCallback, useId, useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { create } from 'zustand';
 import { Button, cx, fieldClass } from './primitives';
@@ -49,11 +49,12 @@ export function Toaster() {
 /** Turns an API error code into a sentence in the reader's language. */
 export function useErrorMessage() {
   const t = useTranslations();
-  return (e: unknown) => {
+  // Stable between renders, so effects and callbacks that use it do not re-run each time.
+  return useCallback((e: unknown) => {
     const code = e instanceof ApiError ? e.code : 'INTERNAL';
     const key = `errors.${code}`;
     return t.has(key) ? t(key) : t('errors.INTERNAL');
-  };
+  }, [t]);
 }
 
 // --- Modal ------------------------------------------------------------------

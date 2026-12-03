@@ -53,6 +53,12 @@ export class CommunicationController {
     return this.comms.send(id, a.user.id, b.body);
   }
 
+  /** A video call from a conversation: a private meeting for its participants, its link posted in the thread. */
+  @Post('conversations/:id/call') @HttpCode(200) @RateLimit(20, 3600)
+  call(@Auth() a: AuthContext, @Param('id') id: string) {
+    return this.comms.call(id, a.user.id);
+  }
+
   @Get('notifications')
   notifications(@Auth() a: AuthContext) {
     return this.comms.notifications(a.user.id);

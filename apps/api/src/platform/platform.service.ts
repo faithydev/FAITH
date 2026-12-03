@@ -7,13 +7,19 @@ import { badRequest, conflict, forbidden, notFound } from '../core/errors';
 import { PrismaService, Tx } from '../core/prisma.service';
 import { Accounts, LedgerService } from '../finance/ledger.service';
 import { PaymentsService } from '../payments/payments.service';
+import { MeetingsService } from '../live/meetings.service';
+import { RealtimeHub } from '../realtime/hub';
 
 const person = { select: { id: true, profile: { select: { displayName: true, username: true } } } } as const;
 
 /** Conversations, notifications, global search. */
 @Injectable()
 export class CommunicationService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly hub: RealtimeHub,
+    private readonly meetings: MeetingsService,
+  ) {}
 
   async conversations(userId: string) {
     const rows = await this.prisma.db.conversation.findMany({
@@ -40,13 +46,15 @@ export class CommunicationService {
     if (body.recipientId === userId) throw badRequest('CANNOT_MESSAGE_SELF');
     const recipient = await this.prisma.db.user.findUnique({ where: { id: body.recipientId } });
     if (!recipient || recipient.status !== 'ACTIVE') throw notFound('USER_NOT_FOUND');
-    return this.prisma.db.conversation.create({
+    const conv = await this.prisma.db.conversation.create({
       data: {
         subject: body.subject, refType: body.refType, refId: body.refId,
         participants: { create: [{ userId, lastReadAt: new Date() }, { userId: body.recipientId }] },
         messages: { create: { senderId: userId, body: body.body } },
       },
     });
+    this.hub.toUser(body.recipientId, 'dm.notify', { conversationId: conv.id });
+    return conv;
   }
 
   async thread(id: string, userId: string) {
@@ -68,9 +76,29 @@ export class CommunicationService {
   async send(id: string, userId: string, body: string) {
     const member = await this.prisma.db.conversationParticipant.findUnique({ where: { conversationId_userId: { conversationId: id, userId } } });
     if (!member) throw notFound('CONVERSATION_NOT_FOUND');
-    const message = await this.prisma.db.message.create({ data: { conversationId: id, senderId: userId, body } });
+    const message = await this.prisma.db.message.create({ data: { conversationId: id, senderId: userId, body }, include: { sender: person } });
     await this.prisma.db.conversation.update({ where: { id }, data: { updatedAt: new Date() } });
+    // Whoever has the thread open sees it at once; the others get a nudge for their inbox.
+    this.hub.publish(`conv:${id}`, 'dm.new', message);
+    const others = await this.prisma.db.conversationParticipant.findMany({ where: { conversationId: id, userId: { not: userId } }, select: { userId: true } });
+    for (const o of others) this.hub.toUser(o.userId, 'dm.notify', { conversationId: id });
     return message;
+  }
+
+  /**
+   * Starts a video call from a conversation. Its participants join as co-hosts; anyone else who
+   * gets the link waits until one of them lets them in. The thread gets a call card.
+   */
+  async call(id: string, userId: string) {
+    const conv = await this.prisma.db.conversation.findUnique({ where: { id }, include: { participants: { select: { userId: true } } } });
+    if (!conv || !conv.participants.some((p) => p.userId === userId)) throw notFound('CONVERSATION_NOT_FOUND');
+    const meeting = await this.meetings.create(
+      userId,
+      { title: conv.subject, waitingRoom: true, allowGuests: false },
+      { cohostIds: conv.participants.map((p) => p.userId).filter((p) => p !== userId) },
+    );
+    await this.send(id, userId, `[[call:${meeting.code}]]`);
+    return { code: meeting.code };
   }
 
   notifications(userId: string) {

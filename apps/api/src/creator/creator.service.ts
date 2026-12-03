@@ -5,14 +5,23 @@ import type { z } from 'zod';
 import { uniqueSlug } from '../core/crypto';
 import { badRequest, conflict, forbidden, notFound, unauthorized } from '../core/errors';
 import { DrmService } from '../core/drm.service';
+import { MediaService, rooms } from '../core/media.service';
 import { EventsService } from '../core/platform.services';
 import { PrismaService } from '../core/prisma.service';
+import { DEFAULT_CHANNELS } from '../live/chat.service';
+import { RealtimeHub } from '../realtime/hub';
 
 const author = { select: { id: true, profile: { select: { displayName: true, username: true } } } } as const;
 
 @Injectable()
 export class CreatorService {
-  constructor(private readonly prisma: PrismaService, private readonly events: EventsService, private readonly drm: DrmService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly events: EventsService,
+    private readonly drm: DrmService,
+    private readonly hub: RealtimeHub,
+    private readonly media: MediaService,
+  ) {}
 
   // --- Profiles ------------------------------------------------------------
 
@@ -341,7 +350,10 @@ export class CreatorService {
       : [];
     // Where a video is stored never leaves the server; the page only learns that there is one.
     const posts = rows.map(({ videoKey, drmVideoId, ...p }) => ({ ...p, hasVideo: !!videoKey || !!drmVideoId, drm: !!drmVideoId }));
-    return { ...c, member, canRead, posts };
+    const live = await this.prisma.db.liveStream.findMany({
+      where: { communityId: c.id, status: 'LIVE' }, orderBy: { startedAt: 'desc' }, take: 3, select: { id: true, title: true, startedAt: true },
+    });
+    return { ...c, member, canRead, posts, live };
   }
 
   myCommunities(userId: string) {
@@ -351,7 +363,7 @@ export class CreatorService {
     });
   }
 
-  async createCommunity(userId: string, body: z.infer<typeof communityBody>) {
+  async createCommunity(userId: string, body: z.infer<typeof communityBody>, locale = 'uz') {
     if (body.productId) {
       const product = await this.prisma.db.product.findUnique({ where: { id: body.productId }, include: { store: true } });
       if (!product || product.store.ownerId !== userId) throw notFound('PRODUCT_NOT_FOUND');
@@ -360,7 +372,13 @@ export class CreatorService {
       data: {
         ...body, productId: body.productId ?? null, slug: uniqueSlug(body.name), ownerId: userId,
         members: { create: { userId, role: 'OWNER' } },
-        channels: { create: { name: 'general' } },
+        // One chat and one voice room to start, named in the owner's language.
+        channels: {
+          create: [
+            { name: (DEFAULT_CHANNELS[locale] ?? DEFAULT_CHANNELS.uz!)[0], kind: 'CHAT', position: 0 },
+            { name: (DEFAULT_CHANNELS[locale] ?? DEFAULT_CHANNELS.uz!)[1], kind: 'VOICE', position: 100 },
+          ],
+        },
       },
     });
   }
@@ -379,11 +397,6 @@ export class CreatorService {
     const m = await this.membership(communityId, userId);
     if (!m || m.role === 'MEMBER' || m.status !== 'ACTIVE') throw forbidden('COMMUNITY_MODERATOR_REQUIRED');
     return m;
-  }
-
-  async addChannel(communityId: string, userId: string, name: string) {
-    await this.moderator(communityId, userId);
-    return this.prisma.db.communityChannel.create({ data: { communityId, name } });
   }
 
   async post(slug: string, userId: string, body: z.infer<typeof postBody>) {
@@ -449,7 +462,14 @@ export class CreatorService {
     const target = await this.membership(communityId, targetId);
     if (!target) throw notFound();
     if (target.role === 'OWNER') throw forbidden('CANNOT_MODERATE_OWNER');
-    return this.prisma.db.communityMember.update({ where: { communityId_userId: { communityId, userId: targetId } }, data: body });
+    const updated = await this.prisma.db.communityMember.update({ where: { communityId_userId: { communityId, userId: targetId } }, data: body });
+    if (body.status === 'BANNED') {
+      // A ban closes the live chat and voice rooms at once, not at the next page load.
+      this.hub.revokeCommunity(targetId, communityId);
+      const voice = await this.prisma.db.communityChannel.findMany({ where: { communityId, kind: 'VOICE' }, select: { id: true } });
+      await Promise.all(voice.map((v) => this.media.removeParticipant(rooms.voice(v.id), targetId)));
+    }
+    return updated;
   }
 
   async communityMembers(communityId: string, userId: string) {

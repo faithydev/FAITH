@@ -7,7 +7,7 @@ import { Badge, Breadcrumbs, Card, EmptyState, LinkButton } from '@/components/u
 import { api, getMe, publicApi, tryPublicApi } from '@/lib/api';
 import { ApiError } from '@/lib/errors';
 import { date } from '@/lib/format';
-import { Lock } from 'lucide-react';
+import { Lock, MessagesSquare, Radio } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
@@ -17,6 +17,7 @@ type View = {
   member: { status: string; role: string } | null;
   product: { slug: string } | null;
   _count: { members: number };
+  live?: { id: string; title: string }[];
   posts: { id: string; title: string; body: string; createdAt: string; hasVideo: boolean; drm?: boolean; author: Author; comments: { id: string; body: string; author: Author }[] }[];
 };
 
@@ -37,12 +38,18 @@ export default async function CommunityPage({ params }: { params: Promise<{ slug
           <p className="mt-1.5 text-muted">{c.description}</p>
           <p className="mt-2 flex items-center gap-2 text-sm text-subtle"><Badge>{t(`communities.${c.visibility}`)}</Badge>{t('communities.memberCount', { count: c._count.members })}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {me && c.canRead && <LinkButton href={`/space/${c.slug}`} variant="primary" size="md"><MessagesSquare size={16} />{t('live.space.open')}</LinkButton>}
           {member && <IntlScope ns={['communities']}><PostComposer slug={c.slug} canVideo={c.member?.role !== 'MEMBER'} drm={!!drm?.enabled && c.visibility === 'PRIVATE'} /></IntlScope>}
           {!member && me && c.visibility === 'PUBLIC' && <ActionButton endpoint={`/communities/${c.slug}/join`} label={t('communities.join')} variant="primary" size="md" />}
           {!me && <LinkButton href={`/login?next=/communities/${c.slug}`}>{t('communities.join')}</LinkButton>}
         </div>
       </div>
+      {c.canRead && (c.live ?? []).map((s) => (
+        <LinkButton key={s.id} href={`/live/${s.id}`} variant="secondary" className="mt-6 w-full justify-start">
+          <span className="live-dot" /><Radio size={16} className="text-[#ff3b3b]" /><span className="truncate">{t('live.space.liveNow')}: {s.title}</span>
+        </LinkButton>
+      ))}
       <div className="mt-8">
         {!c.canRead ? (
           <EmptyState
