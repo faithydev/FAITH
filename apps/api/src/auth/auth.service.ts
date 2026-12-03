@@ -318,6 +318,11 @@ export class AuthService {
 
   /** Signs in by a provider-verified email, linking to an existing account if there is one. */
   async oauthSignIn(input: { provider: string; subject: string; email: string; name: string; locale?: string }, meta: SessionMeta) {
+    return this.createSession(await this.oauthUser(input), meta);
+  }
+
+  /** The account a provider vouches for: found by its link or its email, or made new. */
+  async oauthUser(input: { provider: string; subject: string; email: string; name: string; locale?: string }): Promise<string> {
     const email = input.email.toLowerCase();
     const link = await this.prisma.db.account.findUnique({
       where: { provider_providerAccountId: { provider: input.provider, providerAccountId: input.subject } },
@@ -350,6 +355,6 @@ export class AuthService {
       await this.prisma.db.account.create({ data: { userId, provider: input.provider, providerAccountId: input.subject } });
     }
     await applyFounder(this.prisma.db, userId);
-    return this.createSession(userId, meta);
+    return userId;
   }
 }

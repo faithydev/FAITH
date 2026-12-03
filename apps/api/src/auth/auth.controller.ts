@@ -4,8 +4,9 @@ import {
   changePasswordBody, deleteAccountBody, forgotBody, loginBody, registerBody, resetBody, tokenBody, totpBody,
 } from '@faith/validators';
 import type { CookieOptions, Request, Response } from 'express';
-import type { z } from 'zod';
-import { randomToken } from '../core/crypto';
+import { createHash } from 'node:crypto';
+import { z } from 'zod';
+import { randomToken, safeEqual, sha256 } from '../core/crypto';
 import { env, isProd } from '../core/env';
 import { AppError, badRequest, notFound } from '../core/errors';
 import { logger } from '../core/logger';
@@ -20,6 +21,22 @@ const cookieBase: CookieOptions = { httpOnly: true, sameSite: 'lax', secure: isP
 const meta = (req: Request): SessionMeta => ({ userAgent: req.headers['user-agent'], ip: req.ip });
 const OAUTH_STATE = 'faith_oauth_state';
 const APPLE_STATE = 'faith_apple_state';
+/**
+ * Google refuses to sign people in inside an app's own window, so the Windows app opens the
+ * provider in the person's browser instead. This cookie remembers, for that one sign-in, the
+ * local port the app listens on and the hash of a secret only the app holds (as in PKCE).
+ */
+const DESKTOP = 'faith_oauth_desktop';
+const HANDOFF_MS = 2 * 60_000;
+const challengeOf = (verifier: string) => createHash('sha256').update(verifier).digest('base64url');
+const redeemBody = z.object({ code: z.string().min(20).max(100), verifier: z.string().min(43).max(128) });
+
+function desktopFrom(raw: unknown): { port: number; challenge: string } | null {
+  const [p, challenge] = typeof raw === 'string' ? raw.split('.') : [];
+  const port = Number(p);
+  if (!Number.isInteger(port) || port < 1024 || port > 65535 || !challenge || !/^[\w-]{43}$/.test(challenge)) return null;
+  return { port, challenge };
+}
 /** Providers return through the web origin, so their cookies are first-party to the site. */
 const callback = (provider: string) => `${env.WEB_ORIGIN}/api/v1/auth/oauth/${provider}/callback`;
 
@@ -37,8 +54,43 @@ const blockedToLogin = (res: Response) => (err: unknown): null => {
 export class AuthController {
   constructor(private readonly auth: AuthService, private readonly prisma: PrismaService) {}
 
+  /** One-time codes carrying a browser sign-in back to the Windows app: two minutes, one try, tied to its secret. */
+  private readonly handoffs = new Map<string, { userId: string; challenge: string; expires: number }>();
+
   private setSession(res: Response, s: { token: string; expiresAt: Date }) {
     res.cookie(SESSION_COOKIE, s.token, { ...cookieBase, expires: s.expiresAt });
+  }
+
+  /** At the start of a sign-in: remember a desktop return, or forget an old one so a web sign-in stays on the web. */
+  private rememberDesktop(res: Response, port: unknown, challenge: unknown, opts: CookieOptions) {
+    const value = `${String(port ?? '')}.${String(challenge ?? '')}`;
+    if (desktopFrom(value)) res.cookie(DESKTOP, value, { ...opts, maxAge: 600_000 });
+    else res.clearCookie(DESKTOP, opts);
+  }
+
+  /** At the end of a provider sign-in: hand the account to the Windows app, if it started this one. */
+  private async toDesktop(req: Request, res: Response, opts: CookieOptions, identity: Parameters<AuthService['oauthUser']>[0]) {
+    const desktop = desktopFrom((req.cookies as Record<string, string>)[DESKTOP]);
+    if (!desktop) return false;
+    res.clearCookie(DESKTOP, opts);
+    const userId = await this.auth.oauthUser(identity);
+    const now = Date.now();
+    for (const [k, h] of this.handoffs) if (h.expires < now) this.handoffs.delete(k);
+    const code = randomToken(24);
+    this.handoffs.set(sha256(code), { userId, challenge: desktop.challenge, expires: now + HANDOFF_MS });
+    res.redirect(303, `http://127.0.0.1:${desktop.port}/faith-auth?code=${code}`);
+    return true;
+  }
+
+  /** The Windows app trades the one-time code and its secret for a session in its own window. */
+  @Public() @Post('desktop/redeem') @HttpCode(200) @RateLimit(20, 600)
+  async redeem(@ZBody(redeemBody) body: z.infer<typeof redeemBody>, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const key = sha256(body.code);
+    const h = this.handoffs.get(key);
+    this.handoffs.delete(key);
+    if (!h || h.expires < Date.now() || !safeEqual(challengeOf(body.verifier), h.challenge)) throw badRequest('INVALID_OAUTH_STATE');
+    this.setSession(res, await this.auth.createSession(h.userId, meta(req)));
+    return { status: 'ok' };
   }
 
   @Public() @Post('register') @HttpCode(202) @RateLimit(10, 3600)
@@ -141,10 +193,11 @@ export class AuthController {
 
   /** Start of the Google authorization-code flow. Only reachable when it is configured. */
   @Public() @Get('oauth/google/start')
-  google(@Res() res: Response) {
+  google(@Query('desktop') desktop: string | undefined, @Query('challenge') challenge: string | undefined, @Res() res: Response) {
     if (!this.auth.oauthProviders().google) throw notFound();
     const state = randomToken(16);
     res.cookie(OAUTH_STATE, state, { ...cookieBase, maxAge: 600_000 });
+    this.rememberDesktop(res, desktop, challenge, cookieBase);
     const q = new URLSearchParams({
       client_id: env.GOOGLE_CLIENT_ID!, redirect_uri: callback('google'),
       response_type: 'code', scope: 'openid email profile', state,
@@ -181,10 +234,9 @@ export class AuthController {
     if (!info.ok) throw badRequest('OAUTH_FAILED');
     const p = (await info.json()) as { sub: string; email?: string; email_verified?: boolean; name?: string; locale?: string };
     if (!p.email || !p.email_verified) throw badRequest('OAUTH_EMAIL_UNVERIFIED');
-    const session = await this.auth.oauthSignIn(
-      { provider: 'google', subject: p.sub, email: p.email, name: p.name ?? p.email.split('@')[0]!, locale: p.locale },
-      meta(req),
-    ).catch(blockedToLogin(res));
+    const identity = { provider: 'google', subject: p.sub, email: p.email, name: p.name ?? p.email.split('@')[0]!, locale: p.locale };
+    if (await this.toDesktop(req, res, cookieBase, identity)) return;
+    const session = await this.auth.oauthSignIn(identity, meta(req)).catch(blockedToLogin(res));
     if (!session) return;
     this.setSession(res, session);
     res.redirect(`${env.WEB_ORIGIN}/app`);
@@ -192,11 +244,12 @@ export class AuthController {
 
   /** Start of Sign in with Apple. Only reachable when all four Apple values are configured. */
   @Public() @Get('oauth/apple/start')
-  apple(@Res() res: Response) {
+  apple(@Query('desktop') desktop: string | undefined, @Query('challenge') challenge: string | undefined, @Res() res: Response) {
     if (!this.auth.oauthProviders().apple) throw notFound();
     const state = randomToken(16);
-    // Apple comes back with a cross-site POST, so this one cookie must be SameSite=None.
+    // Apple comes back with a cross-site POST, so its cookies must be SameSite=None.
     res.cookie(APPLE_STATE, state, { httpOnly: true, secure: true, sameSite: 'none', path: '/', maxAge: 600_000 });
+    this.rememberDesktop(res, desktop, challenge, { httpOnly: true, secure: true, sameSite: 'none', path: '/' });
     res.redirect(appleAuthorizeUrl(callback('apple'), state));
   }
 
@@ -221,8 +274,9 @@ export class AuthController {
       const full = [u?.name?.firstName, u?.name?.lastName].filter(Boolean).join(' ');
       if (full) name = full;
     } catch { /* keep the email-based name */ }
-    const session = await this.auth.oauthSignIn({ provider: 'apple', subject: identity.sub, email: identity.email, name }, meta(req))
-      .catch(blockedToLogin(res));
+    const appleIdentityInput = { provider: 'apple', subject: identity.sub, email: identity.email, name };
+    if (await this.toDesktop(req, res, { httpOnly: true, secure: true, sameSite: 'none', path: '/' }, appleIdentityInput)) return;
+    const session = await this.auth.oauthSignIn(appleIdentityInput, meta(req)).catch(blockedToLogin(res));
     if (!session) return;
     this.setSession(res, session);
     res.redirect(303, `${env.WEB_ORIGIN}/app`);
