@@ -2071,6 +2071,8 @@
       "unlock": "Qulfni ochish",
       "locked": "Uchrashuv qulflangan",
       "endAll": "Hamma uchun tugatish",
+      "deleteConfirm": "Uchrashuv oʻchirilsinmi?",
+      "deleteBody": "Ichida qolganlar chiqarib yuboriladi va havola ishlamay qoladi.",
       "signIn": "Bu uchrashuv faqat tizimga kirganlar uchun"
     },
     "space": {

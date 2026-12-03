@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { LIVE_LIMITS } from '@faith/config';
 import { randomInt } from 'node:crypto';
 import { randomToken, safeEqual, sha256 } from '../core/crypto';
@@ -6,6 +6,7 @@ import { badRequest, conflict, forbidden, gone, notFound, unauthorized } from '.
 import { MediaService, rooms } from '../core/media.service';
 import { PrismaService } from '../core/prisma.service';
 import { RealtimeHub } from '../realtime/hub';
+import { logger } from '../core/logger';
 import { LiveAccess } from './access';
 import { cleanText } from './chat.service';
 
@@ -16,6 +17,10 @@ const LETTERS = 'abcdefghjkmnpqrstuvwxyz';
 /** A code people can read out loud: three groups of letters, without i, l and o. */
 const newCode = () => [3, 4, 3].map((n) => Array.from({ length: n }, () => LETTERS[randomInt(LETTERS.length)]).join('')).join('-');
 export const CODE_RE = /^[a-z]{3}-[a-z]{4}-[a-z]{3}$/;
+/** A call room stays this long after the last person leaves, so a dropped call can come back. */
+const ROOM_LINGER_S = 10 * 60;
+/** A call that started this long ago and has no room on the media server is over. */
+const SETTLE_AFTER_MS = 2 * 60_000;
 
 const guestName = (raw: unknown) => {
   const name = typeof raw === 'string' ? cleanText(raw).replace(/\s+/g, ' ').slice(0, 40) : '';
@@ -29,13 +34,52 @@ const guestName = (raw: unknown) => {
  * end. The API decides who gets in; the media server carries the call.
  */
 @Injectable()
-export class MeetingsService {
+export class MeetingsService implements OnModuleInit, OnModuleDestroy {
+  private timer?: NodeJS.Timeout;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: LiveAccess,
     private readonly hub: RealtimeHub,
     private readonly media: MediaService,
   ) {}
+
+  onModuleInit() {
+    this.timer = setInterval(() => void this.endAbandoned(), 5 * 60_000);
+    this.timer.unref();
+  }
+
+  onModuleDestroy() {
+    clearInterval(this.timer);
+  }
+
+  /** Ends calls everyone has left, so no list keeps showing a dead call as live. */
+  async endAbandoned() {
+    try {
+      const rows = await this.prisma.db.meeting.findMany({
+        where: { endedAt: null, startedAt: { lt: new Date(Date.now() - SETTLE_AFTER_MS) } }, take: 200,
+      });
+      await this.settle(rows);
+    } catch (err) {
+      logger.warn({ err: (err as Error).message }, 'ending abandoned meetings failed');
+    }
+  }
+
+  /**
+   * A started meeting whose room the media server no longer has (nobody there for ten minutes)
+   * is over: it is marked ended. When the media server cannot be asked, nothing changes.
+   */
+  private async settle(rows: Meeting[]): Promise<Meeting[]> {
+    const open = rows.filter((m) => m.startedAt && !m.endedAt && Date.now() - m.startedAt.getTime() > SETTLE_AFTER_MS);
+    if (open.length === 0) return rows;
+    const live = await this.media.openRooms(open.map((m) => rooms.meeting(m.id)));
+    if (!live) return rows;
+    const over = new Set(open.filter((m) => !live.has(rooms.meeting(m.id))).map((m) => m.id));
+    if (over.size === 0) return rows;
+    const endedAt = new Date();
+    await this.prisma.db.meeting.updateMany({ where: { id: { in: [...over] }, endedAt: null }, data: { endedAt } });
+    return rows.map((m) => (over.has(m.id) ? { ...m, endedAt } : m));
+  }
 
   private async byCode(code: string) {
     if (!CODE_RE.test(code)) throw notFound('MEETING_NOT_FOUND');
@@ -111,7 +155,15 @@ export class MeetingsService {
       orderBy: { createdAt: 'desc' },
       take: 50,
     });
-    return Promise.all(rows.map((m) => this.summary(m, userId)));
+    return Promise.all((await this.settle(rows)).map((m) => this.summary(m, userId)));
+  }
+
+  /** The host removes a meeting: anyone still in it is sent out, and the link stops working. */
+  async remove(code: string, userId: string) {
+    const m = await this.managing(code, userId, true);
+    if (!m.endedAt) await this.media.closeRoom(rooms.meeting(m.id));
+    await this.prisma.db.meeting.delete({ where: { id: m.id } });
+    return { status: 'ok' };
   }
 
   /** Lets someone in, or puts them in the waiting room. Signed-out guests come only where allowed. */
@@ -151,7 +203,7 @@ export class MeetingsService {
     if (!m.startedAt) await this.prisma.db.meeting.update({ where: { id: m.id }, data: { startedAt: new Date() } });
     const token = await this.media.token({
       room: rooms.meeting(m.id), identity, name, publish: ['camera', 'microphone', 'screen'], data: true,
-      metadata: { role }, maxParticipants: LIVE_LIMITS.meeting,
+      metadata: { role }, maxParticipants: LIVE_LIMITS.meeting, departureTimeout: ROOM_LINGER_S,
     });
     return { status: 'ready' as const, url: this.media.url, token, identity, role, muteOnEntry: m.muteOnEntry && role !== 'host' };
   }

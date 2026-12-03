@@ -2071,6 +2071,8 @@
       "unlock": "Unlock meeting",
       "locked": "The meeting is locked",
       "endAll": "End for everyone",
+      "deleteConfirm": "Delete this meeting?",
+      "deleteBody": "Anyone still in it is sent out, and its link stops working.",
       "signIn": "This meeting is for signed-in people"
     },
     "space": {

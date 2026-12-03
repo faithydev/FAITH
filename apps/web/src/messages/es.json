@@ -2071,6 +2071,8 @@
       "unlock": "Desbloquear reunión",
       "locked": "La reunión está bloqueada",
       "endAll": "Terminar para todos",
+      "deleteConfirm": "¿Eliminar esta reunión?",
+      "deleteBody": "Quien siga dentro saldrá de ella y el enlace dejará de funcionar.",
       "signIn": "Esta reunión es solo para personas con sesión iniciada"
     },
     "space": {

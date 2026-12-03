@@ -2071,6 +2071,8 @@
       "unlock": "解锁会议",
       "locked": "会议已锁定",
       "endAll": "为所有人结束",
+      "deleteConfirm": "删除此会议？",
+      "deleteBody": "仍在会议中的人将被移出，会议链接也将失效。",
       "signIn": "此会议仅限已登录用户"
     },
     "space": {

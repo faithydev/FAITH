@@ -23,6 +23,8 @@ export type MediaJoin = {
   metadata?: Record<string, unknown>;
   maxParticipants?: number;
   ttlSeconds?: number;
+  /** How long the room stays after the last person leaves, in seconds (default 20). */
+  departureTimeout?: number;
 };
 
 export type Ingest = { ingressId: string; url: string; streamKey: string };
@@ -149,9 +151,20 @@ export class MediaService implements OnApplicationBootstrap {
     at.roomConfig = new RoomConfiguration({
       maxParticipants: j.maxParticipants ?? 0,
       emptyTimeout: 5 * 60,
-      departureTimeout: 20,
+      departureTimeout: j.departureTimeout ?? 20,
     });
     return at.toJwt();
+  }
+
+  /** Which of these rooms exist on the media server right now; null when that cannot be known. */
+  async openRooms(names: string[]): Promise<Set<string> | null> {
+    if (this.provider !== 'livekit' || names.length === 0) return null;
+    try {
+      return new Set((await this.api().listRooms(names)).map((r) => r.name));
+    } catch (err) {
+      logger.warn({ err: (err as Error).message }, 'listing media rooms failed');
+      return null;
+    }
   }
 
   /** Mutes a participant's microphone. They can unmute themselves; the host asked, not forced. */

@@ -497,3 +497,41 @@ describe('media server health', () => {
     await vi.waitFor(() => expect(down.svc.check()).toBe('unreachable'));
   });
 });
+
+describe('ending and deleting meetings', () => {
+  it('lets only the host delete a meeting, which closes its call and its link', async () => {
+    const host = await t.signUp(['create']);
+    const other = await t.signUp(['discover']);
+    const m = (await host.agent.post('/v1/meetings').send({}).expect(201)).body;
+    await host.agent.post(`/v1/meetings/${m.code}/join`).send({}).expect(200);
+    await other.agent.delete(`/v1/meetings/${m.code}`).expect(403);
+    const media = t.app.get(MediaService);
+    const row = await t.db.meeting.findUniqueOrThrow({ where: { code: m.code } });
+    await host.agent.delete(`/v1/meetings/${m.code}`).expect(200);
+    expect(media.fakeCalls).toContainEqual(expect.objectContaining({ room: `mt_${row.id}` }));
+    await t.http.get(`/v1/meetings/${m.code}`).expect(404);
+    expect((await host.agent.get('/v1/meetings').expect(200)).body.some((x: Msg) => x.code === m.code)).toBe(false);
+  });
+
+  it('ends a started meeting once its call room is gone, and leaves a busy one alone', async () => {
+    const host = await t.signUp(['create']);
+    const empty = (await host.agent.post('/v1/meetings').send({}).expect(201)).body;
+    const busy = (await host.agent.post('/v1/meetings').send({}).expect(201)).body;
+    for (const m of [empty, busy]) await host.agent.post(`/v1/meetings/${m.code}/join`).send({}).expect(200);
+    await t.db.meeting.updateMany({ where: { code: { in: [empty.code, busy.code] } }, data: { startedAt: new Date(Date.now() - 30 * 60_000) } });
+    const busyRow = await t.db.meeting.findUniqueOrThrow({ where: { code: busy.code } });
+    const media = t.app.get(MediaService);
+
+    // The media server cannot be asked: nothing is ended by guesswork.
+    const rooms = vi.spyOn(media, 'openRooms').mockResolvedValue(null);
+    let list = (await host.agent.get('/v1/meetings').expect(200)).body as Msg[];
+    expect(list.filter((x) => [empty.code, busy.code].includes(x.code)).every((x) => x.endedAt === null)).toBe(true);
+
+    rooms.mockResolvedValue(new Set([`mt_${busyRow.id}`]));
+    list = (await host.agent.get('/v1/meetings').expect(200)).body as Msg[];
+    expect(list.find((x) => x.code === empty.code)!.endedAt).not.toBeNull();
+    expect(list.find((x) => x.code === busy.code)!.endedAt).toBeNull();
+    await host.agent.post(`/v1/meetings/${empty.code}/join`).send({}).expect(410);
+    rooms.mockRestore();
+  });
+});

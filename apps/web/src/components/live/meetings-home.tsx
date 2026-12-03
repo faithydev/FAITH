@@ -1,10 +1,10 @@
 'use client';
 
-import { Modal, toast, useErrorMessage } from '@/components/ui/client';
+import { ConfirmDialog, Modal, toast, useErrorMessage } from '@/components/ui/client';
 import { Badge, buttonClass, EmptyState } from '@/components/ui/primitives';
 import { Link, useRouter } from '@/i18n/navigation';
 import { clientApi } from '@/lib/client';
-import { CalendarPlus, Keyboard, Loader2, Video } from 'lucide-react';
+import { CalendarPlus, Keyboard, Loader2, Trash2, Video } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { CopyLink, type MeetingInfo } from './meeting';
@@ -20,6 +20,22 @@ export function MeetingsHome({ meetings, locale, communityId }: { meetings: Meet
   const [code, setCode] = useState('');
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ title: '', when: '', waitingRoom: false, allowGuests: true, muteOnEntry: false });
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [removeBusy, setRemoveBusy] = useState(false);
+
+  const remove = async () => {
+    if (!removing) return;
+    setRemoveBusy(true);
+    try {
+      await clientApi(`/meetings/${removing}`, { method: 'DELETE' });
+      setRemoving(null);
+      router.refresh();
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setRemoveBusy(false);
+    }
+  };
 
   const create = async (body: Record<string, unknown>) => {
     setBusy(true);
@@ -92,10 +108,15 @@ export function MeetingsHome({ meetings, locale, communityId }: { meetings: Meet
                       {m.endedAt ? <Badge>{t('live.common.ended')}</Badge> : m.startedAt ? <Badge tone="positive">{t('live.common.live')}</Badge> : m.scheduledAt ? <Badge tone="accent">{fmt(m.scheduledAt)}</Badge> : null}
                     </div>
                     <p className="text-sm text-muted">{m.community ? m.community.name : t('live.meet.hostedBy', { name: m.host.name })}</p>
-                    {!m.endedAt && (
+                    {(!m.endedAt || m.role === 'host') && (
                       <div className="flex flex-wrap gap-2">
-                        <Link href={`/meet/${m.code}`} className={buttonClass('primary', 'sm')}>{t('live.meet.join')}</Link>
-                        <CopyLink code={m.code} />
+                        {!m.endedAt && <Link href={`/meet/${m.code}`} className={buttonClass('primary', 'sm')}>{t('live.meet.join')}</Link>}
+                        {!m.endedAt && <CopyLink code={m.code} />}
+                        {m.role === 'host' && (
+                          <button type="button" onClick={() => setRemoving(m.code)} className={buttonClass('ghost', 'sm', 'ms-auto text-negative')}>
+                            <Trash2 size={15} />{t('common.delete')}
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -132,6 +153,10 @@ export function MeetingsHome({ meetings, locale, communityId }: { meetings: Meet
           </div>
         </form>
       </Modal>
+      <ConfirmDialog
+        open={!!removing} onOpenChange={(v) => { if (!v) setRemoving(null); }} onConfirm={() => void remove()} busy={removeBusy}
+        spec={{ title: t('live.meet.deleteConfirm'), body: t('live.meet.deleteBody'), danger: true, confirmLabel: t('common.delete') }}
+      />
     </div>
   );
 }

@@ -121,6 +121,11 @@ export class MeetingsController {
     return this.meetings.decide(code, id, a.user.id, b.admit);
   }
 
+  @Delete(':code')
+  remove(@Auth() a: AuthContext, @Param('code') code: string) {
+    return this.meetings.remove(code, a.user.id);
+  }
+
   @Post(':code/moderate') @HttpCode(200)
   moderate(@Auth() a: AuthContext, @Param('code') code: string, @ZBody(meetingModerationBody) b: z.infer<typeof meetingModerationBody>) {
     return this.meetings.moderate(code, a.user.id, b);

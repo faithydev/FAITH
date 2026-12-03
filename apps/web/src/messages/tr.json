@@ -2071,6 +2071,8 @@
       "unlock": "Kilidi aç",
       "locked": "Toplantı kilitli",
       "endAll": "Herkes için bitir",
+      "deleteConfirm": "Bu toplantı silinsin mi?",
+      "deleteBody": "İçinde kalan herkes çıkarılır ve bağlantı artık çalışmaz.",
       "signIn": "Bu toplantı yalnızca oturum açanlar için"
     },
     "space": {
