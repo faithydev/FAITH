@@ -1,7 +1,16 @@
 import {
-  FEATURES, FLAGS, FREE_LIMITS, PERMISSIONS, PRO_LIMITS, ROLE_KEYS, ROLE_PERMISSIONS, STAFF_ROLES,
+  FEATURES, FLAGS, FREE_LIMITS, PERMISSIONS, PRO_LIMITS, ROLE_KEYS, ROLE_PERMISSIONS, SETTING_KEYS, STAFF_ROLES,
 } from '@faith/config';
 import type { PrismaClient } from './generated/prisma/client';
+
+/** 125,000 soum, in tiyin. */
+const PRO_MONTHLY_TIYIN = 12_500_000n;
+
+/**
+ * FAITH's own TON wallet, as the founder gave it on 2026-12-04 (mainnet, workchain 0, checksum
+ * checked). Payers send USD₮ or TON to it for payments to FAITH.
+ */
+const FAITH_TON_WALLET = 'UQA5rU-pLw9339YpNf0I5YJAEIhbazfZoghf0Kx5dplQYvsp';
 
 type Names = { uz: string; ru: string; en: string; tr: string; kk: string; ar: string; zh: string; es: string };
 
@@ -50,10 +59,10 @@ export async function seedReference(db: PrismaClient): Promise<void> {
   }
 
   const free = await db.subscriptionPlan.upsert({ where: { key: 'free' }, update: {}, create: { key: 'free', name: 'Free' } });
-  // Pro costs $11.99 a month (decided by the business). Set only where no price exists yet, so a
-  // price changed later in Admin → Settings is never overwritten by a reseed.
-  const pro = await db.subscriptionPlan.upsert({ where: { key: 'pro' }, update: {}, create: { key: 'pro', name: 'Pro', monthlyMinor: 1199n, currency: 'USD' } });
-  await db.subscriptionPlan.updateMany({ where: { key: 'pro', monthlyMinor: null }, data: { monthlyMinor: 1199n, currency: 'USD' } });
+  // Pro costs 125,000 soum a month (the founder's price, 2026-12-04). Set only where no price exists
+  // yet, so a price changed later in Admin → Settings is never overwritten by a reseed.
+  const pro = await db.subscriptionPlan.upsert({ where: { key: 'pro' }, update: {}, create: { key: 'pro', name: 'Pro', monthlyMinor: PRO_MONTHLY_TIYIN, currency: 'UZS' } });
+  await db.subscriptionPlan.updateMany({ where: { key: 'pro', monthlyMinor: null }, data: { monthlyMinor: PRO_MONTHLY_TIYIN, currency: 'UZS' } });
 
   const limit = async (planId: string, limits: Record<string, number>) => {
     for (const [name, value] of Object.entries(limits)) {
@@ -82,6 +91,14 @@ export async function seedReference(db: PrismaClient): Promise<void> {
       create: { slug: c.slug, names: c.names, position },
     });
   }
+
+  // Set once. A founder changes or switches it off in Admin > Payments, and a reseed never touches
+  // it again. Kept out of migrations, so a freshly migrated database stays empty for a restore.
+  await db.platformSetting.upsert({
+    where: { key: SETTING_KEYS.cryptoWallet },
+    update: {},
+    create: { key: SETTING_KEYS.cryptoWallet, value: { enabled: true, network: 'TON', address: FAITH_TON_WALLET, usdt: true, ton: true, note: null } },
+  });
 
   for (const f of FLAG_ROWS) {
     await db.featureFlag.upsert({

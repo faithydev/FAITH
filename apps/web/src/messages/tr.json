@@ -208,7 +208,7 @@
     "QUIZ_NOT_FOUND": "Bu dersin testi yok.",
     "QUIZ_REQUIRED": "Dersi tamamlamak için testini geçin.",
     "SUPER_ADMIN_REQUIRED": "Bunu yalnızca bir kurucu yapabilir.",
-    "TRANSFER_NOT_CONFIGURED": "FAITH'e kartla ödeme henüz ayarlanmadı. Daha sonra deneyin veya desteğe yazın.",
+    "TRANSFER_NOT_CONFIGURED": "FAITH'e ödeme henüz ayarlanmadı. Daha sonra deneyin veya desteğe yazın.",
     "VERIFICATION_REQUIRED": "Para çekmeden önce kimliğinizi doğrulayın.",
     "VERIFIED_FIELDS_LOCKED": "Doğrulanmış bir kurumun adı ve yasal bilgileri sabittir. Değiştirmek için desteğe yazın.",
     "COURSE_NOT_FOUND": "Kurs bulunamadı.",
@@ -218,7 +218,8 @@
     "POST_NOT_FOUND": "Gönderi bulunamadı.",
     "OAUTH_EMAIL_UNVERIFIED": "Bu hesabın e-posta adresi sağlayıcı tarafından doğrulanmamış.",
     "OAUTH_FAILED": "Bu sağlayıcıyla giriş yapılamadı. Tekrar deneyin.",
-    "INVALID_OAUTH_STATE": "Giriş bağlantısının süresi doldu. Yeniden başlayın."
+    "INVALID_OAUTH_STATE": "Giriş bağlantısının süresi doldu. Yeniden başlayın.",
+    "CRYPTO_UNAVAILABLE": "Kripto ödeme şu anda kullanılamıyor. Sayfayı yenileyin veya kartla ödeyin."
   },
   "status": {
     "DRAFT": "Taslak",
@@ -1277,8 +1278,8 @@
       "chooseBadge": "Rolünüzü seçin",
       "chooseBadgeBody": "Gerçekten size ait olan tek rolü seçin. Pro bu rolü açar ve FAITH Verified rozeti 24 saat içinde profilinizde görünür.",
       "chooseBadgeFirst": "Devam etmek için rolünüzü seçin.",
-      "transferStep": "FAITH kartına havale",
-      "transferBody": "Sonraki sayfada FAITH’in kart numarası görünür. Tutarı gönderin ve dekontu yükleyin: ekibimiz kontrol edince Pro açılır.",
+      "transferStep": "FAITH'e transfer",
+      "transferBody": "Sonraki sayfada FAITH’in kartı veya kripto cüzdanı (USD₮, TON) görünür. Tutarı gönderin ve dekontu yükleyin: ekibimiz kontrol edince Pro açılır.",
       "transferCta": "Ödemeye geç · {price}"
     },
     "ai": {
@@ -1785,7 +1786,7 @@
       "lab": "Gelecek Laboratuvarı",
       "audit": "Denetim günlüğü",
       "verifications": "Doğrulamalar",
-      "payments": "Kart ödemeleri",
+      "payments": "FAITH'e ödemeler",
       "chats": "Canlı sohbet",
       "staff": "Ekip",
       "videos": "Videolar"
@@ -2015,7 +2016,7 @@
       "resetSignIn": "Girişe git"
     },
     "pay": {
-      "body": "FAITH'e kart transferiyle gelen Pro ve kurs ödemeleri. Alıcı dekont gönderir; para karta geçince onaylayın.",
+      "body": "FAITH'e kartla veya kriptoyla gelen Pro ve kurs ödemeleri. Ödeyen dekont gönderir; para gelince onaylayın.",
       "cardTitle": "FAITH'in kartı",
       "on": "Ödeme alıyor",
       "off": "Kapalı",
@@ -2051,7 +2052,26 @@
       "reject": "Reddet",
       "reason": "Sorun ne (ödeyen bunu görür)",
       "reasonHint": "Örneğin: tutar farklı veya dekont okunmuyor.",
-      "legal": "Kişisel karta transferler, MChJ ve Click/Payme sözleşmeleri yapılana kadar geçici bir önlemdir."
+      "legal": "Kişisel karta transferler, MChJ ve Click/Payme sözleşmeleri yapılana kadar geçici bir önlemdir.",
+      "cryptoTitle": "FAITH kripto cüzdanı (TON)",
+      "cryptoBody": "Ödeyenler USD₮ veya TON’u TON ağında bu cüzdana gönderir. Adresi yalnızca kurucu değiştirebilir; her değişiklik denetim kaydına yazılır.",
+      "cryptoSet": "Cüzdanı gir",
+      "cryptoChange": "Cüzdanı değiştir",
+      "cryptoSave": "Cüzdanı kaydet",
+      "cryptoSaved": "Cüzdan kaydedildi",
+      "address": "Cüzdan adresi",
+      "addressHint": "UQ… veya EQ… ile başlayan 48 karakter. Yalnızca ana ağ (mainnet).",
+      "usdt": "USD₮ kabul et (TON ağında Tether)",
+      "ton": "TON kabul et (güncel kurla)",
+      "cryptoEnabled": "Bu cüzdana ödeme kabul et",
+      "cryptoConfirm": "Adresi karakter karakter kontrol ettim.",
+      "cryptoOffNote": "Kripto ödeme kapalı: ödeyenler cüzdanı görmez.",
+      "cryptoFounderOnly": "Cüzdanı yalnızca kurucu değiştirebilir.",
+      "viewWallet": "Tonviewer’da aç",
+      "wallet": "Cüzdan",
+      "crypto": "Kripto",
+      "expected": "Beklenen: {quote}",
+      "approveCryptoBody": "Yalnızca FAITH cüzdanında {reference} açıklamalı {quote} transferini gördüğünüzde onaylayın. TON kuru değişir, küçük bir fark olabilir. Erişim hemen açılır."
     },
     "verify": {
       "body": "Kimlik ve kurum belgeleri. Önce otomatik kontroller; açtığınız her belge kayda geçer.",
@@ -2252,7 +2272,7 @@
     "payNote": "Alıcılar için not",
     "payNoteHint": "Ödeme sayfasında gösterilir, örneğin ödeme açıklamasına ne yazılacağı.",
     "faith": {
-      "title": "FAITH'e kart transferiyle ödeme",
+      "title": "FAITH'e ödeme",
       "step1Body": "Tam olarak bu tutarı Click, Payme, Uzum veya banka uygulamanızla FAITH'in kartına gönderin.",
       "purposeText": "FAITH ödemesi {number}",
       "noDetails": "FAITH'e kartla ödeme henüz ayarlanmadı. Desteğe yazın.",
@@ -2262,6 +2282,26 @@
       "waitingBody": "Ekip paranın geldiğini kontrol eder, genellikle birkaç saat içinde. Erişim kendiliğinden açılır ve bildirim alırsınız.",
       "rejectedTitle": "FAITH ekibi bu dekontu onaylayamadı",
       "step3Body": "Ekip onayladığında Pro veya kurs kendiliğinden açılır."
+    },
+    "method": "Ödeme yöntemi",
+    "methodCard": "Kart",
+    "methodCrypto": "Kripto",
+    "crypto": {
+      "body": "Tam olarak bu tutarı TON ağında FAITH cüzdanına gönderin: Tonkeeper, Telegram Wallet veya bir borsa üzerinden.",
+      "asset": "Ne ile ödüyorsunuz",
+      "amount": "Gönderilecek tutar",
+      "address": "FAITH cüzdanı (TON ağı)",
+      "memo": "Açıklama (comment / memo)",
+      "usdtRate": "Merkez Bankası dolar kuruna göre hesaplandı.",
+      "tonRate": "1 TON ≈ {rate}. TON fiyatı hızlı değişir: daha sonra öderseniz sayfayı yenileyin.",
+      "qr": "{coin} ile ödeme için QR kod",
+      "scan": "Tonkeeper veya başka bir TON cüzdanıyla tarayın: tutar, adres ve açıklama kendiliğinden dolar.",
+      "open": "Cüzdanda aç",
+      "network": "Yalnızca TON ağında gönderin. Başka bir ağda (TRC20, ERC20, BEP20) gönderilen para kaybolur ve geri alınamaz.",
+      "memoHint": "Açıklamayı mutlaka yazın: ekibimiz ödemenizi bununla bulur. Borsadan (Binance, Bybit, OKX) gönderiyorsanız ağ olarak TON’u seçin.",
+      "step2Body": "Cüzdandaki transferin ekran görüntüsü: tutar, tarih ve FAITH adresi görünsün.",
+      "note": "İşlem bağlantısı",
+      "notePlaceholder": "Örneğin: tonviewer.com/transaction/…"
     }
   },
   "live": {

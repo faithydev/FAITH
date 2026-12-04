@@ -17,7 +17,7 @@ export class TestApp {
   async start() {
     this.db = createPrismaClient(process.env.DATABASE_URL!);
     await seedReference(this.db);
-    await this.db.subscriptionPlan.update({ where: { key: 'pro' }, data: { monthlyMinor: 1900n, yearlyMinor: 19_000n } });
+    await this.db.subscriptionPlan.update({ where: { key: 'pro' }, data: { monthlyMinor: 1900n, yearlyMinor: 19_000n, currency: 'USD' } });
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     this.app = moduleRef.createNestApplication({ rawBody: true, logger: false });
     configureApp(this.app);

@@ -208,7 +208,7 @@
     "QUIZ_NOT_FOUND": "This lesson has no test.",
     "QUIZ_REQUIRED": "Pass the lesson's test to complete it.",
     "SUPER_ADMIN_REQUIRED": "Only a founder can do this.",
-    "TRANSFER_NOT_CONFIGURED": "Card payment to FAITH is not set up yet. Try again later or write to support.",
+    "TRANSFER_NOT_CONFIGURED": "Payment to FAITH is not set up yet. Try again later or write to support.",
     "VERIFICATION_REQUIRED": "Verify your identity before withdrawing money.",
     "VERIFIED_FIELDS_LOCKED": "The name and legal details of a verified organization are fixed. Write to support to change them.",
     "COURSE_NOT_FOUND": "Course not found.",
@@ -218,7 +218,8 @@
     "POST_NOT_FOUND": "Post not found.",
     "OAUTH_EMAIL_UNVERIFIED": "This account's email address is not confirmed by the provider.",
     "OAUTH_FAILED": "Signing in with this provider failed. Try again.",
-    "INVALID_OAUTH_STATE": "The sign-in link expired. Start again."
+    "INVALID_OAUTH_STATE": "The sign-in link expired. Start again.",
+    "CRYPTO_UNAVAILABLE": "Crypto payment is not available right now. Reload the page or pay by card."
   },
   "status": {
     "DRAFT": "Draft",
@@ -1277,8 +1278,8 @@
       "chooseBadge": "Choose your role",
       "chooseBadgeBody": "Pick the one role that is truly yours. Pro unlocks it, and its FAITH Verified badge appears on your profile within 24 hours.",
       "chooseBadgeFirst": "Choose your role to continue.",
-      "transferStep": "Transfer to FAITH’s card",
-      "transferBody": "The next page shows FAITH’s card number. Transfer the amount and upload the receipt: Pro turns on once our staff check it.",
+      "transferStep": "Transfer to FAITH",
+      "transferBody": "The next page shows FAITH’s card or crypto wallet (USD₮, TON). Transfer the amount and upload the receipt: Pro turns on once our staff check it.",
       "transferCta": "Continue to payment · {price}"
     },
     "ai": {
@@ -1785,7 +1786,7 @@
       "lab": "Future Lab",
       "audit": "Audit log",
       "verifications": "Verifications",
-      "payments": "Card payments",
+      "payments": "Payments to FAITH",
       "chats": "Live chat",
       "staff": "Team",
       "videos": "Videos"
@@ -2015,7 +2016,7 @@
       "resetSignIn": "Go to sign in"
     },
     "pay": {
-      "body": "Pro and course payments that go to FAITH by card transfer. The buyer sends a receipt; confirm it once the money is on the card.",
+      "body": "Pro and course payments that come to FAITH by card or crypto. The payer sends a receipt; confirm it once the money arrives.",
       "cardTitle": "FAITH's card",
       "on": "Taking payments",
       "off": "Off",
@@ -2051,7 +2052,26 @@
       "reject": "Reject",
       "reason": "What is wrong (the payer sees this)",
       "reasonHint": "For example: the amount differs, or the receipt is unreadable.",
-      "legal": "Card transfers to a person's card are a temporary measure until the MChJ and Click/Payme contracts are in place."
+      "legal": "Card transfers to a person's card are a temporary measure until the MChJ and Click/Payme contracts are in place.",
+      "cryptoTitle": "FAITH crypto wallet (TON)",
+      "cryptoBody": "Payers send USD₮ or TON to this wallet on the TON network. Only a founder can change the address, and every change goes to the audit log.",
+      "cryptoSet": "Set the wallet",
+      "cryptoChange": "Change the wallet",
+      "cryptoSave": "Save the wallet",
+      "cryptoSaved": "Wallet saved",
+      "address": "Wallet address",
+      "addressHint": "48 characters starting with UQ… or EQ…. Mainnet only.",
+      "usdt": "Accept USD₮ (Tether on TON)",
+      "ton": "Accept TON (at the current rate)",
+      "cryptoEnabled": "Accept payments to this wallet",
+      "cryptoConfirm": "I checked the address character by character.",
+      "cryptoOffNote": "Crypto payments are off: payers do not see the wallet.",
+      "cryptoFounderOnly": "Only a founder can change the wallet.",
+      "viewWallet": "Open in Tonviewer",
+      "wallet": "Wallet",
+      "crypto": "Crypto",
+      "expected": "Expected: {quote}",
+      "approveCryptoBody": "Confirm only once you see {quote} with the comment {reference} in FAITH’s wallet. TON’s rate moves, so a small difference is possible. Access opens at once."
     },
     "verify": {
       "body": "Identity and organization documents. Automatic checks come first; every document you open is recorded.",
@@ -2252,7 +2272,7 @@
     "payNote": "Note for buyers",
     "payNoteHint": "Shown on the payment page, for example what to write as the payment purpose.",
     "faith": {
-      "title": "Pay FAITH by card transfer",
+      "title": "Pay FAITH",
       "step1Body": "Send exactly this amount to FAITH's card with Click, Payme, Uzum or your bank app.",
       "purposeText": "FAITH payment {number}",
       "noDetails": "Card payment to FAITH is not set up yet. Write to support.",
@@ -2262,6 +2282,26 @@
       "waitingBody": "The team checks that the money arrived, usually within a few hours. Access opens on its own, and you will get a notification.",
       "rejectedTitle": "FAITH's team could not confirm this receipt",
       "step3Body": "Once the team confirms, Pro or the course opens on its own."
+    },
+    "method": "Payment method",
+    "methodCard": "Card",
+    "methodCrypto": "Crypto",
+    "crypto": {
+      "body": "Send exactly this amount to FAITH’s wallet on the TON network: from Tonkeeper, Telegram Wallet or an exchange.",
+      "asset": "Pay with",
+      "amount": "Amount to send",
+      "address": "FAITH’s wallet (TON network)",
+      "memo": "Comment (memo)",
+      "usdtRate": "Worked out at the Central Bank’s dollar rate.",
+      "tonRate": "1 TON ≈ {rate}. TON’s price moves fast: if you pay later, reload the page.",
+      "qr": "QR code to pay in {coin}",
+      "scan": "Scan it with Tonkeeper or another TON wallet: the amount, address and comment fill in by themselves.",
+      "open": "Open in wallet",
+      "network": "Send on the TON network only. Money sent on another network (TRC20, ERC20, BEP20) is lost and cannot be returned.",
+      "memoHint": "Always add the comment: our team finds your payment by it. Sending from an exchange (Binance, Bybit, OKX)? Choose TON as the network.",
+      "step2Body": "A screenshot of the transfer in your wallet, showing the amount, the date and FAITH’s address.",
+      "note": "Transaction link",
+      "notePlaceholder": "For example: tonviewer.com/transaction/…"
     }
   },
   "live": {

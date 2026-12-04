@@ -208,7 +208,7 @@
     "QUIZ_NOT_FOUND": "Bu darsda test yoʻq.",
     "QUIZ_REQUIRED": "Darsni tugatish uchun uning testidan oʻting.",
     "SUPER_ADMIN_REQUIRED": "Buni faqat asoschi qila oladi.",
-    "TRANSFER_NOT_CONFIGURED": "FAITH ga karta orqali toʻlov hali sozlanmagan. Keyinroq urinib koʻring yoki qoʻllab-quvvatlashga yozing.",
+    "TRANSFER_NOT_CONFIGURED": "FAITH ga toʻlov hali sozlanmagan. Keyinroq urinib koʻring yoki qoʻllab-quvvatlashga yozing.",
     "VERIFICATION_REQUIRED": "Pul yechishdan oldin shaxsingizni tasdiqlang.",
     "VERIFIED_FIELDS_LOCKED": "Tasdiqlangan tashkilotning nomi va yuridik maʼlumotlari oʻzgarmaydi. Oʻzgartirish uchun qoʻllab-quvvatlashga yozing.",
     "COURSE_NOT_FOUND": "Kurs topilmadi.",
@@ -218,7 +218,8 @@
     "POST_NOT_FOUND": "Post topilmadi.",
     "OAUTH_EMAIL_UNVERIFIED": "Bu akkauntning email manzili provayder tomonidan tasdiqlanmagan.",
     "OAUTH_FAILED": "Bu provayder orqali kirib boʻlmadi. Qayta urinib koʻring.",
-    "INVALID_OAUTH_STATE": "Kirish havolasining muddati oʻtgan. Qaytadan boshlang."
+    "INVALID_OAUTH_STATE": "Kirish havolasining muddati oʻtgan. Qaytadan boshlang.",
+    "CRYPTO_UNAVAILABLE": "Kripto toʻlov hozir mavjud emas. Sahifani yangilang yoki karta orqali toʻlang."
   },
   "status": {
     "DRAFT": "Qoralama",
@@ -1277,8 +1278,8 @@
       "chooseBadge": "Rolingizni tanlang",
       "chooseBadgeBody": "Aynan oʼzingizga mos bitta rolni tanlang. Pro uni ochadi va 24 soat ichida profilingizda FAITH Verified galochkasi paydo boʼladi.",
       "chooseBadgeFirst": "Davom etish uchun rolingizni tanlang.",
-      "transferStep": "FAITH kartasiga oʻtkazma",
-      "transferBody": "Keyingi sahifada FAITH kartasi raqami chiqadi. Summani oʻtkazing va chekni yuklang: xodimlarimiz tekshirgach Pro yoqiladi.",
+      "transferStep": "FAITH ga oʻtkazma",
+      "transferBody": "Keyingi sahifada FAITH kartasi yoki kripto hamyoni (USD₮, TON) chiqadi. Summani oʻtkazing va chekni yuklang: xodimlarimiz tekshirgach Pro yoqiladi.",
       "transferCta": "Toʻlovga oʻtish · {price}"
     },
     "ai": {
@@ -1785,7 +1786,7 @@
       "lab": "Kelajak laboratoriyasi",
       "audit": "Audit jurnali",
       "verifications": "Tasdiqlashlar",
-      "payments": "Karta toʻlovlari",
+      "payments": "FAITH ga toʻlovlar",
       "chats": "Jonli chat",
       "staff": "Jamoa",
       "videos": "Videolar"
@@ -2015,7 +2016,7 @@
       "resetSignIn": "Kirishga oʻtish"
     },
     "pay": {
-      "body": "FAITH ga karta orqali oʻtkaziladigan Pro va kurs toʻlovlari. Xaridor chek yuboradi; pul kartaga tushgach tasdiqlang.",
+      "body": "FAITH ga karta yoki kripto orqali keladigan Pro va kurs toʻlovlari. Toʻlovchi chek yuboradi; pul tushgach tasdiqlang.",
       "cardTitle": "FAITH kartasi",
       "on": "Toʻlov qabul qilinmoqda",
       "off": "Oʻchirilgan",
@@ -2051,7 +2052,26 @@
       "reject": "Rad etish",
       "reason": "Nima notoʻgʻri (toʻlovchi buni koʻradi)",
       "reasonHint": "Masalan: summa farq qiladi yoki chekni oʻqib boʻlmaydi.",
-      "legal": "Shaxsiy kartaga oʻtkazmalar MChJ va Click/Payme shartnomalari tuzilgunga qadar vaqtinchalik chora."
+      "legal": "Shaxsiy kartaga oʻtkazmalar MChJ va Click/Payme shartnomalari tuzilgunga qadar vaqtinchalik chora.",
+      "cryptoTitle": "FAITH kripto hamyoni (TON)",
+      "cryptoBody": "Toʻlovchilar USD₮ yoki TON ni shu hamyonga TON tarmogʻida yuboradi. Manzilni faqat asoschi oʻzgartiradi, oʻzgarish audit jurnaliga yoziladi.",
+      "cryptoSet": "Hamyonni kiritish",
+      "cryptoChange": "Hamyonni almashtirish",
+      "cryptoSave": "Hamyonni saqlash",
+      "cryptoSaved": "Hamyon saqlandi",
+      "address": "Hamyon manzili",
+      "addressHint": "UQ… yoki EQ… bilan boshlanadigan 48 belgi. Faqat asosiy tarmoq (mainnet).",
+      "usdt": "USD₮ qabul qilish (Tether, TON tarmogʻida)",
+      "ton": "TON qabul qilish (joriy kurs boʻyicha)",
+      "cryptoEnabled": "Shu hamyonga toʻlov qabul qilish",
+      "cryptoConfirm": "Manzilni belgima-belgi tekshirdim.",
+      "cryptoOffNote": "Kripto toʻlov oʻchirilgan: toʻlovchilar hamyonni koʻrmaydi.",
+      "cryptoFounderOnly": "Hamyonni faqat asoschi oʻzgartira oladi.",
+      "viewWallet": "Tonviewer saytida ochish",
+      "wallet": "Hamyon",
+      "crypto": "Kripto",
+      "expected": "Kutilgan: {quote}",
+      "approveCryptoBody": "Faqat FAITH hamyonida izohi {reference} boʻlgan {quote} oʻtkazmani koʻrganingizda tasdiqlang. TON kursi oʻzgarib turadi: kichik farq boʻlishi mumkin. Kirish darhol ochiladi."
     },
     "verify": {
       "body": "Shaxs va tashkilot hujjatlari. Avval avtomatik tekshiruvlar; siz ochgan har bir hujjat qayd etiladi.",
@@ -2252,7 +2272,7 @@
     "payNote": "Xaridorlar uchun izoh",
     "payNoteHint": "Toʻlov sahifasida koʻrsatiladi, masalan toʻlov maqsadiga nima yozish kerakligi.",
     "faith": {
-      "title": "FAITH ga karta orqali toʻlash",
+      "title": "FAITH ga toʻlash",
       "step1Body": "Aynan shu summani FAITH kartasiga Click, Payme, Uzum yoki bank ilovangiz orqali oʻtkazing.",
       "purposeText": "FAITH toʻlovi {number}",
       "noDetails": "FAITH ga karta orqali toʻlov hali sozlanmagan. Qoʻllab-quvvatlashga yozing.",
@@ -2262,6 +2282,26 @@
       "waitingBody": "Jamoa pul tushganini tekshiradi, odatda bir necha soat ichida. Kirish oʻzi ochiladi, sizga bildirishnoma keladi.",
       "rejectedTitle": "FAITH jamoasi bu chekni tasdiqlay olmadi",
       "step3Body": "Jamoa tasdiqlashi bilan Pro yoki kurs oʻzi ochiladi."
+    },
+    "method": "Toʻlov usuli",
+    "methodCard": "Karta",
+    "methodCrypto": "Kripto",
+    "crypto": {
+      "body": "Aynan shu summani FAITH hamyoniga TON tarmogʻida yuboring: Tonkeeper, Telegram Wallet yoki birja orqali.",
+      "asset": "Qaysi koinda toʻlaysiz",
+      "amount": "Yuboriladigan summa",
+      "address": "FAITH hamyoni (TON tarmogʻi)",
+      "memo": "Izoh (comment / memo)",
+      "usdtRate": "Markaziy bank dollar kursi boʻyicha hisoblangan.",
+      "tonRate": "1 TON ≈ {rate}. TON narxi tez oʻzgaradi: keyinroq toʻlasangiz, sahifani yangilang.",
+      "qr": "{coin} toʻlovi uchun QR kod",
+      "scan": "Tonkeeper yoki boshqa TON hamyoni bilan skanerlang: summa, manzil va izoh oʻzi toʻladi.",
+      "open": "Hamyonda ochish",
+      "network": "Faqat TON tarmogʻida yuboring. Boshqa tarmoqda (TRC20, ERC20, BEP20) yuborilgan pul yoʻqoladi va uni qaytarib boʻlmaydi.",
+      "memoHint": "Izohni albatta yozing: jamoa toʻlovingizni shu raqam boʻyicha topadi. Birjadan (Binance, Bybit, OKX) yuborsangiz, tarmoq sifatida TON ni tanlang.",
+      "step2Body": "Hamyondagi oʻtkazma skrinshoti: summa, sana va FAITH manzili koʻrinib tursin.",
+      "note": "Tranzaksiya havolasi",
+      "notePlaceholder": "Masalan: tonviewer.com/transaction/…"
     }
   },
   "live": {

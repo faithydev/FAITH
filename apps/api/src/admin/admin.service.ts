@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { SETTING_KEYS, STAFF_ROLES, RoleKey } from '@faith/config';
+import { PAYOUT_TARGET_SETTINGS, SETTING_KEYS, STAFF_ROLES, RoleKey } from '@faith/config';
 import { Prisma } from '@faith/database';
 import { createHash } from 'node:crypto';
 import { OrdersService } from '../commerce/orders.service';
@@ -306,6 +306,9 @@ export class AdminService {
   /** The 3.5% commission is a fixed business rule, so changing it needs finance authority too. */
   async setSetting(actor: { id: string; permissions: Set<string> }, key: string, value: unknown) {
     if (!Object.values(SETTING_KEYS).includes(key as never)) throw badRequest('UNKNOWN_SETTING');
+    // Where FAITH's money goes (its card, its wallet) changes only in Admin > Payments: there a
+    // founder alone may change it, with a fresh sign-in and a checked number or address.
+    if (PAYOUT_TARGET_SETTINGS.includes(key)) throw forbidden('SUPER_ADMIN_REQUIRED');
     if (RESTRICTED_SETTINGS.has(key)) {
       if (!actor.permissions.has('admin.finance.write')) throw forbidden('MISSING_PERMISSION');
       if (!Number.isInteger(value) || (value as number) < 0 || (value as number) > 10_000) throw badRequest('INVALID_BPS');

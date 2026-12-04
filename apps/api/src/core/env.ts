@@ -45,6 +45,11 @@ const schema = z.object({
    */
   PAYMENT_PROVIDER: z.enum(['mock', 'transfer', 'click', 'payme', 'stripe']).default('mock'),
   ALLOW_MOCK_PAYMENTS: bool,
+  /**
+   * The dollar price of TON, for payers who pay FAITH's wallet in TON rather than USD₮ (whose
+   * amount comes from the Central Bank's dollar rate). `off` turns the TON option off.
+   */
+  TON_PRICE_URL: z.string().trim().default('https://tonapi.io/v2/rates?tokens=ton&currencies=usd').transform((v) => (v === 'off' ? '' : v)),
   CLICK_MERCHANT_ID: z.string().optional(),
   CLICK_SECRET_KEY: z.string().optional(),
   PAYME_MERCHANT_ID: z.string().optional(),

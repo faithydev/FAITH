@@ -42,6 +42,8 @@ const env = {
   MOCK_PAYMENT_WEBHOOK_SECRET: secret(),
   PAYMENT_PROVIDER: 'mock',
   ALLOW_MOCK_PAYMENTS: 'true',
+  // Tests never ask the internet for TON's price; the ones that need it supply their own.
+  TON_PRICE_URL: 'off',
   STORAGE_DRIVER: 'local',
   STORAGE_DIR: join(dir ?? tmpdir(), 'storage'),
   EMAIL_DRIVER: 'dev',

@@ -38,7 +38,15 @@ export const SETTING_KEYS = {
   singleDevice: 'security.singleDevice',
   /** Where payers send money that goes to FAITH itself (Pro, courses): { enabled, cardNumber, cardHolder, bankName, note }. */
   transferAccount: 'payments.transferAccount',
+  /** FAITH's own crypto wallet for the same payments: { enabled, network: 'TON', address, usdt, ton, note }. */
+  cryptoWallet: 'payments.cryptoWallet',
 } as const;
+
+/**
+ * Settings that say where FAITH's own money goes. Only a founder changes them, and only through
+ * their own checked forms (fresh sign-in, validated details), never the general settings editor.
+ */
+export const PAYOUT_TARGET_SETTINGS: readonly string[] = [SETTING_KEYS.transferAccount, SETTING_KEYS.cryptoWallet];
 
 // ---------------------------------------------------------------------------
 // Personas, roles and workspaces

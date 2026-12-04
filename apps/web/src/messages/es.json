@@ -208,7 +208,7 @@
     "QUIZ_NOT_FOUND": "Esta lección no tiene test.",
     "QUIZ_REQUIRED": "Aprueba el test de la lección para completarla.",
     "SUPER_ADMIN_REQUIRED": "Solo un fundador puede hacer esto.",
-    "TRANSFER_NOT_CONFIGURED": "El pago con tarjeta a FAITH aún no está configurado. Inténtalo más tarde o escribe a soporte.",
+    "TRANSFER_NOT_CONFIGURED": "El pago a FAITH aún no está configurado. Inténtalo más tarde o escribe a soporte.",
     "VERIFICATION_REQUIRED": "Verifica tu identidad antes de retirar dinero.",
     "VERIFIED_FIELDS_LOCKED": "El nombre y los datos legales de una organización verificada son fijos. Escribe a soporte para cambiarlos.",
     "COURSE_NOT_FOUND": "No se encontró el curso.",
@@ -218,7 +218,8 @@
     "POST_NOT_FOUND": "No se encontró la publicación.",
     "OAUTH_EMAIL_UNVERIFIED": "El proveedor no ha confirmado el correo de esta cuenta.",
     "OAUTH_FAILED": "No se pudo entrar con este proveedor. Inténtalo de nuevo.",
-    "INVALID_OAUTH_STATE": "El enlace de acceso caducó. Empieza de nuevo."
+    "INVALID_OAUTH_STATE": "El enlace de acceso caducó. Empieza de nuevo.",
+    "CRYPTO_UNAVAILABLE": "El pago con cripto no está disponible ahora. Recarga la página o paga con tarjeta."
   },
   "status": {
     "DRAFT": "Borrador",
@@ -1277,8 +1278,8 @@
       "chooseBadge": "Elige tu rol",
       "chooseBadgeBody": "Elige el único rol que de verdad es tuyo. Pro lo desbloquea y la insignia FAITH Verified aparece en tu perfil en 24 horas.",
       "chooseBadgeFirst": "Elige tu rol para continuar.",
-      "transferStep": "Transferencia a la tarjeta de FAITH",
-      "transferBody": "En la página siguiente verás el número de tarjeta de FAITH. Transfiere el importe y sube el comprobante: Pro se activa cuando nuestro equipo lo revise.",
+      "transferStep": "Transferencia a FAITH",
+      "transferBody": "En la página siguiente verás la tarjeta o la billetera cripto de FAITH (USD₮, TON). Transfiere el importe y sube el comprobante: Pro se activa cuando nuestro equipo lo revise.",
       "transferCta": "Continuar al pago · {price}"
     },
     "ai": {
@@ -1785,7 +1786,7 @@
       "lab": "Laboratorio del futuro",
       "audit": "Registro de auditoría",
       "verifications": "Verificaciones",
-      "payments": "Pagos con tarjeta",
+      "payments": "Pagos a FAITH",
       "chats": "Chat en vivo",
       "staff": "Equipo",
       "videos": "Vídeos"
@@ -2015,7 +2016,7 @@
       "resetSignIn": "Ir a iniciar sesión"
     },
     "pay": {
-      "body": "Pagos de Pro y de cursos que llegan a FAITH por transferencia a tarjeta. El comprador envía un comprobante; confírmalo cuando el dinero esté en la tarjeta.",
+      "body": "Pagos de Pro y de cursos que llegan a FAITH con tarjeta o cripto. El pagador envía un comprobante; confírmalo cuando llegue el dinero.",
       "cardTitle": "Tarjeta de FAITH",
       "on": "Recibiendo pagos",
       "off": "Desactivado",
@@ -2051,7 +2052,26 @@
       "reject": "Rechazar",
       "reason": "Qué está mal (el pagador lo verá)",
       "reasonHint": "Por ejemplo: el importe no coincide o el comprobante no se lee.",
-      "legal": "Las transferencias a una tarjeta personal son una medida temporal hasta registrar la MChJ (sociedad limitada) y firmar los contratos con Click/Payme."
+      "legal": "Las transferencias a una tarjeta personal son una medida temporal hasta registrar la MChJ (sociedad limitada) y firmar los contratos con Click/Payme.",
+      "cryptoTitle": "Billetera cripto de FAITH (TON)",
+      "cryptoBody": "Los pagadores envían USD₮ o TON a esta billetera por la red TON. Solo un fundador puede cambiar la dirección, y cada cambio queda en el registro de auditoría.",
+      "cryptoSet": "Indicar la billetera",
+      "cryptoChange": "Cambiar la billetera",
+      "cryptoSave": "Guardar la billetera",
+      "cryptoSaved": "Billetera guardada",
+      "address": "Dirección de la billetera",
+      "addressHint": "48 caracteres que empiezan por UQ… o EQ…. Solo red principal (mainnet).",
+      "usdt": "Aceptar USD₮ (Tether en TON)",
+      "ton": "Aceptar TON (al tipo actual)",
+      "cryptoEnabled": "Aceptar pagos en esta billetera",
+      "cryptoConfirm": "He comprobado la dirección carácter por carácter.",
+      "cryptoOffNote": "Los pagos cripto están desactivados: los pagadores no ven la billetera.",
+      "cryptoFounderOnly": "Solo un fundador puede cambiar la billetera.",
+      "viewWallet": "Abrir en Tonviewer",
+      "wallet": "Billetera",
+      "crypto": "Cripto",
+      "expected": "Esperado: {quote}",
+      "approveCryptoBody": "Confirma solo cuando veas en la billetera de FAITH {quote} con el comentario {reference}. El tipo de TON cambia, así que puede haber una pequeña diferencia. El acceso se abre al instante."
     },
     "verify": {
       "body": "Documentos de identidad y de organizaciones. Primero las comprobaciones automáticas; cada documento que abres queda registrado.",
@@ -2252,7 +2272,7 @@
     "payNote": "Nota para compradores",
     "payNoteHint": "Se muestra en la página de pago, por ejemplo qué poner como concepto.",
     "faith": {
-      "title": "Paga a FAITH por transferencia a tarjeta",
+      "title": "Paga a FAITH",
       "step1Body": "Envía exactamente este importe a la tarjeta de FAITH con Click, Payme, Uzum o la app de tu banco.",
       "purposeText": "Pago FAITH {number}",
       "noDetails": "El pago con tarjeta a FAITH aún no está configurado. Escribe a soporte.",
@@ -2262,6 +2282,26 @@
       "waitingBody": "El equipo comprueba que el dinero llegó, normalmente en pocas horas. El acceso se abre solo y recibirás una notificación.",
       "rejectedTitle": "El equipo de FAITH no pudo confirmar este comprobante",
       "step3Body": "En cuanto el equipo lo confirme, Pro o el curso se abren solos."
+    },
+    "method": "Método de pago",
+    "methodCard": "Tarjeta",
+    "methodCrypto": "Cripto",
+    "crypto": {
+      "body": "Envía exactamente este importe a la billetera de FAITH en la red TON: desde Tonkeeper, Telegram Wallet o un exchange.",
+      "asset": "Pagar con",
+      "amount": "Importe a enviar",
+      "address": "Billetera de FAITH (red TON)",
+      "memo": "Comentario (memo)",
+      "usdtRate": "Calculado al tipo de cambio del dólar del Banco Central.",
+      "tonRate": "1 TON ≈ {rate}. El precio de TON cambia rápido: si pagas más tarde, recarga la página.",
+      "qr": "Código QR para pagar en {coin}",
+      "scan": "Escanéalo con Tonkeeper u otra billetera TON: el importe, la dirección y el comentario se rellenan solos.",
+      "open": "Abrir en la billetera",
+      "network": "Envía solo por la red TON. El dinero enviado por otra red (TRC20, ERC20, BEP20) se pierde y no se puede devolver.",
+      "memoHint": "Añade siempre el comentario: con él nuestro equipo encuentra tu pago. Si envías desde un exchange (Binance, Bybit, OKX), elige la red TON.",
+      "step2Body": "Una captura de la transferencia en tu billetera donde se vean el importe, la fecha y la dirección de FAITH.",
+      "note": "Enlace de la transacción",
+      "notePlaceholder": "Por ejemplo: tonviewer.com/transaction/…"
     }
   },
   "live": {

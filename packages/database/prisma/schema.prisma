@@ -931,6 +931,10 @@ model PaymentReceipt {
   fileKey     String
   fileMime    String
   note        String?
+  /// How it was paid: "card" (a card or bank transfer) or "crypto" (FAITH's own TON wallet).
+  method      String        @default("card")
+  /// For crypto: what the payer was asked to send when the receipt came, such as "9.69 USDT".
+  quote       String?
   status      ReceiptStatus @default(SUBMITTED)
   reason      String?
   submittedAt DateTime      @default(now())
