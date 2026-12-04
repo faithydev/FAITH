@@ -8,9 +8,11 @@ type Invite = {
   id: string; email: string; roles: string[]; note: string | null; createdAt: string; claimedAt: string | null;
   account: { name: string | null; roles: string[] } | null;
 };
-type Preview = { counts: Record<string, number>; remembered: { email: string; roles: string[] }[] };
+type Preview = { counts: Record<string, number>; staff: { email: string; roles: string[] }[]; founderEmail: string };
 
 const INVITABLE = ['super_support', 'dispatcher', 'support', 'moderator', 'finance', 'admin'];
+/** Roles only the founder promises or withdraws. */
+const FOUNDER_GRANTS = ['founder', 'super_admin'];
 
 /**
  * The team: who gets which staff role, by email. Roles reach the person when they sign in with that
@@ -19,6 +21,8 @@ const INVITABLE = ['super_support', 'dispatcher', 'support', 'moderator', 'finan
 export default async function AdminStaff() {
   const { t, d, me } = await pageContext();
   const canReset = me.permissions.includes('admin.launch.reset');
+  const founder = me.roles.includes('founder');
+  const invitable = founder ? ['super_admin', ...INVITABLE] : INVITABLE;
   const [invites, preview] = await Promise.all([
     api<Invite[]>('/admin/staff/invites'),
     canReset ? api<Preview>('/admin/staff/launch-reset') : Promise.resolve(null),
@@ -33,7 +37,7 @@ export default async function AdminStaff() {
             endpoint="/admin/staff/invites" submitLabel={t('admin.staff.invite')} success={t('admin.staff.invited')}
             fields={[
               { name: 'email', label: t('admin.staff.email'), type: 'email', required: true, autoComplete: 'off' },
-              { name: 'roles', label: t('admin.staff.roles'), type: 'checkboxes', options: INVITABLE.map((r) => ({ value: r, label: t(`app.roles.${r}`) })), defaultValue: ['super_support'] },
+              { name: 'roles', label: t('admin.staff.roles'), type: 'checkboxes', options: invitable.map((r) => ({ value: r, label: t(`app.roles.${r}`) })), defaultValue: ['super_support'] },
               { name: 'note', label: t('admin.staff.note'), hint: t('admin.staff.noteHint') },
             ]}
           />
@@ -42,7 +46,7 @@ export default async function AdminStaff() {
       <Card className="mb-8 space-y-2 p-5 text-sm">
         <p className="font-medium">{t('admin.staff.rolesTitle')}</p>
         <ul className="space-y-1 text-muted">
-          {INVITABLE.map((r) => <li key={r}><span className="font-medium text-ink">{t(`app.roles.${r}`)}</span> — {t(`admin.staff.roleHints.${r}`)}</li>)}
+          {[...FOUNDER_GRANTS, ...INVITABLE].map((r) => <li key={r}><span className="font-medium text-ink">{t(`app.roles.${r}`)}</span> — {t(`admin.staff.roleHints.${r}`)}</li>)}
         </ul>
       </Card>
 
@@ -61,7 +65,7 @@ export default async function AdminStaff() {
             },
             {
               header: '', align: 'end',
-              cell: (i) => (
+              cell: (i) => (founder || !i.roles.some((r) => FOUNDER_GRANTS.includes(r))) && (
                 <ActionButton
                   endpoint={`/admin/staff/invites/${i.id}`} method="DELETE" variant="ghost" label={t('admin.staff.remove')}
                   confirm={{ title: t('admin.staff.remove'), body: t('admin.staff.removeBody', { email: i.email }), danger: true }}

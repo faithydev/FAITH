@@ -1,6 +1,8 @@
+import { IntlScope } from '@/components/auth/scope';
 import { OrgLogo, VideoTile } from '@/components/campus/cards';
 import { VideoPlayer } from '@/components/campus/videos';
 import { EmptyState, LinkButton } from '@/components/ui/primitives';
+import { VideoComments } from '@/components/video/comments';
 import { Link } from '@/i18n/navigation';
 import { api, getMe } from '@/lib/api';
 import type { VideoCard } from '@/lib/campus';
@@ -63,6 +65,9 @@ export default async function WatchVideo({ params }: { params: Promise<{ id: str
           {v.mine && <LinkButton href="/app/videos" variant="ghost" size="sm" className="ms-auto">{t('campus.editVideo')}</LinkButton>}
         </div>
         {v.description && <p className="card mt-4 p-4 text-sm leading-relaxed whitespace-pre-wrap">{v.description}</p>}
+        <IntlScope ns={['videoComments', 'badges']}>
+          <VideoComments videoId={v.id} me={me ? { name: me.profile?.displayName ?? '' } : null} loginHref={`/login?next=${encodeURIComponent(`/videos/${v.id}#comments`)}`} />
+        </IntlScope>
       </div>
       <aside className="space-y-4">
         <p className="eyebrow">{t('campus.moreVideos')}</p>

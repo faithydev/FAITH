@@ -13,7 +13,7 @@ import { badRequest, conflict, forbidden, notFound } from '../core/errors';
 import { logger } from '../core/logger';
 import { AuditService } from '../core/platform.services';
 import { PrismaService } from '../core/prisma.service';
-import { CLOSED, faqAnswer, GREETING, HANDOFF, JOINED, lang } from './faq';
+import { asksForPerson, button, CLOSED, faqAnswer, greeting, HANDOFF, JOINED, lang } from './faq';
 
 export type Who = { userId?: string; guestSecret?: string };
 
@@ -30,7 +30,7 @@ Rules:
 - Answer in the language of the person's last message (the interface language is "${locale}"). Two to five short sentences, plain text, no markdown headings.
 - Never ask for or accept passwords, SMS codes, full card numbers or document numbers. If someone sends one, tell them to delete it and change it.
 - Do not promise refunds, approvals, dates or exceptions; only staff decide those. Do not invent features or prices.
-- ${waiting ? 'A team member has been asked to join and will appear in this chat; tell the person so if they ask, and keep helping meanwhile.' : 'If you cannot help, or the person wants a human, tell them to press the "Talk to a person" button.'}`;
+- ${waiting ? 'A team member has been asked to join and will appear in this chat; tell the person so if they ask, and keep helping meanwhile.' : `If you cannot help, or the person wants a human, tell them to press the "${button(locale)}" button below the chat (use exactly that label), or to write "operator".`}`;
 
 @Injectable()
 export class SupportService {
@@ -68,7 +68,7 @@ export class SupportService {
         data: {
           userId: who.userId ?? null, guestHash: who.userId ? null : sha256(who.guestSecret!),
           name: body.name ?? null, contact: body.contact ?? null, locale,
-          messages: { create: { author: 'BOT', body: GREETING[lang(locale)] } },
+          messages: { create: { author: 'BOT', body: greeting(locale) } },
         },
       });
     }
@@ -113,23 +113,33 @@ export class SupportService {
     const chat = await this.own(chatId, who);
     if (chat.status === 'CLOSED') throw conflict('CHAT_CLOSED');
     await this.add(chat.id, 'USER', body, who.userId ?? null);
-    // The assistant answers until a person has joined.
-    if (chat.status === 'BOT' || chat.status === 'WAITING') this.answer(chat.id);
+    // Asking for a person in words does what the button does; the queue message answers it.
+    if (chat.status === 'BOT' && asksForPerson(body)) await this.queueForTeam(chat);
+    // Otherwise the assistant answers until a person has joined.
+    else if (chat.status === 'BOT' || chat.status === 'WAITING') this.answer(chat.id);
     return { status: 'ok' };
   }
 
   async handoff(chatId: string, who: Who) {
     const chat = await this.own(chatId, who);
-    if (chat.status !== 'BOT') return this.snapshot(chat.id);
+    if (chat.status === 'BOT') await this.queueForTeam(chat);
+    return this.snapshot(chat.id);
+  }
+
+  /** Puts the chat in the team's queue and tells everyone who answers chats. */
+  private async queueForTeam(chat: SupportChat) {
     await this.prisma.tx(async (tx) => {
-      await tx.supportChat.update({ where: { id: chat.id }, data: { status: 'WAITING', handoffAt: new Date() } });
-      await tx.supportChatMessage.create({ data: { chatId: chat.id, author: 'SYSTEM', body: HANDOFF[lang(chat.locale)] } });
+      // Only a chat still with the assistant moves, so two requests at once queue it once.
+      const now = new Date();
+      const moved = await tx.supportChat.updateMany({ where: { id: chat.id, status: 'BOT' }, data: { status: 'WAITING', handoffAt: now } });
+      if (!moved.count) return;
+      // The API's clock, like the person's own messages, so the widget's "since" polling keeps the order.
+      await tx.supportChatMessage.create({ data: { chatId: chat.id, author: 'SYSTEM', body: HANDOFF[lang(chat.locale)], createdAt: now } });
       const agents = await this.staffWith(tx, 'admin.support.chat');
       if (agents.length) {
         await tx.notification.createMany({ data: agents.map((userId) => ({ userId, kind: 'support.waiting', params: { name: chat.name ?? '' }, href: `/admin/support/chats?chat=${chat.id}` })) });
       }
     });
-    return this.snapshot(chat.id);
   }
 
   async close(chatId: string, who: Who) {

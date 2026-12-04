@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PAYOUT_TARGET_SETTINGS, SETTING_KEYS, STAFF_ROLES, RoleKey } from '@faith/config';
+import { FOUNDER_ROLE, PAYOUT_TARGET_SETTINGS, SETTING_KEYS, STAFF_ROLES, RoleKey } from '@faith/config';
 import { Prisma } from '@faith/database';
 import { createHash } from 'node:crypto';
 import { OrdersService } from '../commerce/orders.service';
@@ -80,8 +80,20 @@ export class AdminService {
     return { items, total, page: page.page, pageSize: page.pageSize, pages: Math.max(1, Math.ceil(total / page.pageSize)) };
   }
 
-  async setUserStatus(actorId: string, id: string, status: 'ACTIVE' | 'SUSPENDED', reason: string) {
+  /**
+   * Nobody changes the founder's account from the admin console, and only the founder changes a
+   * super admin's: a super admin cannot lock out or demote the founder or each other.
+   */
+  private async guardTarget(actor: { id: string; roles: string[] }, userId: string) {
+    const held = (await this.prisma.db.userRole.findMany({ where: { userId }, select: { role: { select: { key: true } } } })).map((r) => r.role.key);
+    if (held.includes(FOUNDER_ROLE)) throw forbidden('FOUNDER_PROTECTED');
+    if (held.includes('super_admin') && !actor.roles.includes(FOUNDER_ROLE)) throw forbidden('FOUNDER_REQUIRED');
+  }
+
+  async setUserStatus(actor: { id: string; roles: string[] }, id: string, status: 'ACTIVE' | 'SUSPENDED', reason: string) {
+    const actorId = actor.id;
     if (id === actorId) throw badRequest('CANNOT_MODERATE_SELF');
+    await this.guardTarget(actor, id);
     await this.prisma.tx(async (tx) => {
       await tx.user.update({ where: { id }, data: { status } });
       if (status === 'SUSPENDED') await tx.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
@@ -90,10 +102,19 @@ export class AdminService {
     return { status };
   }
 
-  /** Only a super administrator can reach this, and nobody can change their own roles. */
-  async setRole(actorId: string, userId: string, roleKey: string, grant: boolean) {
+  /**
+   * Only a super administrator can reach this, and nobody can change their own roles. The founder
+   * role is never given or taken here (FOUNDER_EMAILS and the launch reset name the founder), and
+   * only the founder makes or unmakes a super admin.
+   */
+  async setRole(actor: { id: string; roles: string[] }, userId: string, roleKey: string, grant: boolean) {
+    const actorId = actor.id;
     if (userId === actorId) throw forbidden('CANNOT_CHANGE_OWN_ROLES');
+    if (roleKey === FOUNDER_ROLE) throw forbidden('FOUNDER_ROLE_LOCKED');
     if (!STAFF_ROLES.includes(roleKey as RoleKey)) throw badRequest('NOT_A_STAFF_ROLE');
+    // Nobody touches the founder's roles, whatever the role; then only the founder deals in super admins.
+    await this.guardTarget(actor, userId);
+    if (roleKey === 'super_admin' && !actor.roles.includes(FOUNDER_ROLE)) throw forbidden('FOUNDER_REQUIRED');
     const role = await this.prisma.db.role.findUnique({ where: { key: roleKey } });
     if (!role) throw notFound('ROLE_NOT_FOUND');
     await this.prisma.tx(async (tx) => {
@@ -308,7 +329,7 @@ export class AdminService {
     if (!Object.values(SETTING_KEYS).includes(key as never)) throw badRequest('UNKNOWN_SETTING');
     // Where FAITH's money goes (its card, its wallet) changes only in Admin > Payments: there a
     // founder alone may change it, with a fresh sign-in and a checked number or address.
-    if (PAYOUT_TARGET_SETTINGS.includes(key)) throw forbidden('SUPER_ADMIN_REQUIRED');
+    if (PAYOUT_TARGET_SETTINGS.includes(key)) throw forbidden('SET_ON_PAYMENTS_PAGE');
     if (RESTRICTED_SETTINGS.has(key)) {
       if (!actor.permissions.has('admin.finance.write')) throw forbidden('MISSING_PERMISSION');
       if (!Number.isInteger(value) || (value as number) < 0 || (value as number) > 10_000) throw badRequest('INVALID_BPS');

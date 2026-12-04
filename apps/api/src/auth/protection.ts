@@ -1,5 +1,6 @@
 import { Controller, Get, HttpCode, Injectable, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { FOUNDER_ROLE } from '@faith/config';
 import { violationBody } from '@faith/validators';
 import type { z } from 'zod';
 import { AuditService } from '../core/platform.services';
@@ -18,10 +19,10 @@ export const BLOCK_MS = 24 * 3_600_000;
 const DEBOUNCE_MS = 5_000;
 
 /**
- * Only a founder may capture FAITH: screenshots, screen recordings and shares of its windows,
- * in the desktop app and in the browser. Everyone else, staff included, stays protected.
+ * Only the founder may capture FAITH: screenshots, screen recordings and shares of its windows,
+ * in the desktop app and in the browser. Everyone else, super admins and staff included, stays protected.
  */
-export const mayCapture = (a: AuthContext) => a.roles.includes('super_admin');
+export const mayCapture = (a: AuthContext) => a.roles.includes(FOUNDER_ROLE);
 
 /**
  * Strikes for trying to capture protected video. A web page cannot see a screen recorder; it

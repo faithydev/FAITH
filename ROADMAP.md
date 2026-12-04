@@ -292,8 +292,8 @@ ilovaning yangi versiyasi kerak. API bitta nusxada ishlaydi; bir nechta nusxa uc
 - **Qo'llab-quvvatlash**: har sahifada chat oynasi; birinchi javobni AI beradi, kerak bo'lsa jonli
   xodimga o'tkazadi; xodimlar konsoli `/admin/support/chats`. Yangi rollar: **Super Support** va
   **onlayn dispetcher**; jamoa sahifasi `/admin/staff` (email orqali taklif, rol berish).
-- **Ishga tushirish (launch reset)**: barcha akkauntlarni o'chiradi, rollarni email bo'yicha eslab
-  qoladi; odamlar noldan ro'yxatdan o'tadi va roli o'zi qaytadi. Tugmani **faqat asoschi o'zi** bosadi.
+- **Ishga tushirish (launch reset)**: barcha akkauntlarni o'chiradi; xodim huquqi faqat asoschi
+  ro'yxatda ko'rsatgan jamoaga qaytadi (3.19-bo'lim). Tugmani **faqat asoschi o'zi** bosadi.
 - **To'lovlar FAITH kartasiga** (`PAYMENT_PROVIDER=transfer`, 4-dekabrdan jonli): Pro, kurslar,
   reklama, kampaniya byudjeti va pullik ilovalar uchun xaridor FAITH kartasiga o'tkazadi va chekni
   yuklaydi; xodim `/admin/payments`da tasdiqlagach Pro yoqiladi, kurs ochiladi, sotuvchi ulushi
@@ -319,6 +319,32 @@ ilovaning yangi versiyasi kerak. API bitta nusxada ishlaydi; bir nechta nusxa uc
   urinishi ogohlantirish va blokka olib keladi. Brauzer pleyeri asoschi uchun suv belgisi va
   qoraytirishni o'chiradi.
 - **8 til**: barcha yangi ekranlar o'zbek, rus, ingliz, turk, qozoq, arab, xitoy va ispan tillarida.
+
+### 3.19. Asoschi roli, video izohlari va operator tugmasi (yangi, 4-dekabr kechqurun)
+
+- **Asoschi (CEO) — alohida rol** (`founder`). Asoschi hamma narsani qila oladi. **Bosh
+  administrator** (`super_admin`) butun konsol va jamoani boshqaradi, lekin quyidagilar faqat
+  asoschiga: FAITH kartasi va kripto hamyoni, ekran yozuvi va skrinshot, ommaviy o'chirish, ishga
+  tushirish oldidan tozalash, bosh administrator tayinlash yoki olib tashlash. Asoschini konsolda hech
+  kim o'zgartira yoki bloklay olmaydi. Asoschi roli konsolda berilmaydi: uni serverdagi
+  `FOUNDER_EMAILS` yoki tozalashdagi jamoa ro'yxati belgilaydi. Yangilanish kuni hali asoschi bo'lmasa
+  va bosh administrator bitta bo'lsa, u bir marta avtomatik asoschi bo'ladi (hech kim qulflanib
+  qolmasligi uchun).
+- **Ishga tushirish oldidan tozalash jamoa ro'yxati bilan**: asoschi o'z emailini (yoki
+  `FOUNDER_EMAILS`dagi manzilni) va 5 tagacha bosh administrator emailini yozadi, `FAITH LAUNCH` deb
+  tasdiqlaydi. Avval butun baza shifrlangan zaxiraga olinadi. Keyin barcha akkauntlar, mahsulotlar,
+  buyurtmalar, kurslar va eski takliflar o'chadi. Ro'yxatdagilar o'z manzili bilan Google orqali
+  kirganda rolini oladi, asoschi oltin galochka bilan. Qolganlar noldan ro'yxatdan o'tadi. Yozilgan
+  manzil asoschiniki bo'lmasa, tozalash boshlanmaydi: FAITH asoschisiz qolmasligi uchun.
+- **Video izohlari**: `/videos/<id>` ostida izoh va javoblar (bitta zanjir). Muallif va yuklovchi
+  o'chiradi, yuklovchi bitta izohni qadaydi, moderator olib tashlaydi (audit jurnalida). Yuklovchi
+  video sozlamasida izohlarni yopishi mumkin; eskilari ko'rinib turadi. Spamdan himoya: 10 daqiqada
+  20 ta izoh, ikki marta bosish bitta izoh beradi. Yuklovchi yangi izoh haqida, muallif javob haqida
+  xabar oladi.
+- **Chatbotdagi "Operator bilan gaplashish" tugmasi tuzatildi**: tugma birinchi xabardan oldin ham
+  ko'rinadi, bosilganda chat o'zi ochiladi. "operator", "odam bilan", "оператор", "human" kabi
+  so'zlar 8 tilda avtomatik jonli xodimga ulaydi; navbat holati ko'rsatiladi. Bot javoblarida tugma
+  nomi ekrandagidek yoziladi.
 
 ---
 
@@ -387,7 +413,7 @@ to'lov hamkori kerak (11-bo'lim, 3-bosqich).
 ### 6.1. Tariflar
 | | Free | Pro |
 |---|---|---|
-| Narx | 0 | **$11,99 / oy** (yillik narx hali belgilanmagan) |
+| Narx | 0 | **125 000 so'm / oy** (yillik narx hali belgilanmagan) |
 | Ko'rish va xarid qilish | ✓ | ✓ |
 | Sotish, kurs yaratish, xizmat, ish e'lonlari, kampaniyalar, ilovalar | — | ✓ |
 | Kengaytirilgan tahlil, avtomatlashtirish, premium vitrina, AI biznes vositalari | — | ✓ |
@@ -399,16 +425,18 @@ Pro yoqilganda darhol ochiladi.
 ### 6.2. Pro xaridi va galochka
 1. Xaridor 7 ta roldan **aynan bittasini** tanlaydi: Xaridor/Mijoz, Ish izlovchi, Frilanser,
    Sotuvchi, Ijodkor, Brend, Dasturchi. Tanlamasa, to'lov tugmasi yonmaydi.
-2. Oylik yoki yillik muddatni tanlaydi, keyin kartani bog'laydi (jonli karta, 3.13-bo'lim) yoki
-   saqlangan kartasini tanlaydi. Simulyatorda kartadan pul yechilmaydi.
-3. Tanlangan rol darhol ochiladi.
+2. FAITH kartasiga o'tkazma yoki kripto (TON) bilan to'laydi va chekni yuklaydi (3.18-bo'lim).
+3. Xodim chekni tasdiqlagach Pro va tanlangan rol darhol ochiladi.
 4. Galochka **24 soatda avtomatik** tasdiqlanadi yoki admin uni darhol tasdiqlaydi/rad etadi.
 5. Pro tugasa, galochka olib tashlanadi; qayta faollashsa, qaytadi.
 
-### 6.3. Founder
-- Oltin **Founder** galochkasi va bosh admin huquqi.
-- Faqat Google yoki Apple bilan **tasdiqlangan** email orqali beriladi (`FOUNDER_EMAILS`), shuning
-  uchun birov sizning emailingizni yozib ro'yxatdan o'tsa ham Founder bo'lolmaydi.
+### 6.3. Founder (Asoschi, CEO)
+- Oltin **Founder** galochkasi va `founder` roli: hamma huquq, jumladan faqat asoschiga
+  tegishlilari (pul manzillari, ekran yozuvi, ommaviy o'chirish, ishga tushirish tozalashi, bosh
+  administrator tayinlash). Bosh administratorlar qolgan hamma narsani qiladi (3.19-bo'lim).
+- Faqat **tasdiqlangan** email orqali beriladi: `FOUNDER_EMAILS` (Google yoki Apple bilan kirish)
+  yoki tozalashdagi jamoa ro'yxati. Birov sizning emailingizni yozib ro'yxatdan o'tsa ham Founder
+  bo'lolmaydi.
 
 ### 6.4. Xavfsizlik qoidalari
 - Jonli saytda README'da paroli yozilgan namuna akkauntlarda admin huquqi yo'q.
@@ -515,7 +543,8 @@ Bepul Render serveri 15 daqiqa ishlatilmasa uxlaydi. 16-noyabrdan u uxlamaydi: A
 - **iOS va Android ilovalari** — platforma tayyor API va 8 tilli interfeysga ega; birinchi qadam
   PWA, keyin do'konlar uchun ilova (5-bosqich). Windows ilovasi allaqachon bor (1.4.0).
 - **Ofis va xodimlar** — xodim rollari tayyor: Super Support, onlayn dispetcher, qo'llab-quvvatlash,
-  moderator, moliya, admin. Yangi xodim `/admin/staff`dan email orqali taklif qilinadi.
+  moderator, moliya, admin. Yangi xodim `/admin/staff`dan email orqali taklif qilinadi. Bosh
+  administratorni faqat asoschi tayinlaydi.
 - **Global resurs** — 8 til va valyutalar tayyor; keyingi qadam: xalqaro karta to'lovi va
   Osiyo bo'ylab kengayish (3-bosqich).
 

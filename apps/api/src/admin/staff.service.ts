@@ -1,18 +1,23 @@
 /**
- * The founders' tools for going live: staff invitations by email, and the launch reset that
- * removes every account and everything made with them before real people arrive.
+ * The tools for running the team and going live: staff invitations by email (the founder and
+ * super admins), and the founder's launch reset that removes every account and everything made
+ * with them before real people arrive, leaving only the team the founder names.
  */
 import { Injectable } from '@nestjs/common';
-import { STAFF_ROLES } from '@faith/config';
-import type { staffInviteBody } from '@faith/validators';
+import { FOUNDER_ROLE, STAFF_ROLES } from '@faith/config';
+import type { launchResetBody, staffInviteBody } from '@faith/validators';
 import type { z } from 'zod';
 import type { AuthContext } from '../auth/context';
 import { BackupService } from '../core/backup.service';
-import { conflict, forbidden, notFound } from '../core/errors';
+import { badRequest, conflict, forbidden, notFound } from '../core/errors';
 import { logger } from '../core/logger';
 import { AuditService } from '../core/platform.services';
 import { PrismaService } from '../core/prisma.service';
+import { founderEmails } from '../identity/badges';
 import { applyInvites } from '../identity/invites';
+
+/** Roles only the founder may promise, or take back once promised. */
+const FOUNDER_GRANTS = [FOUNDER_ROLE, 'super_admin'];
 
 /**
  * Tables a launch reset keeps: the platform's own reference data and settings. Everything else
@@ -34,11 +39,17 @@ export class StaffService {
   ) {}
 
   private founder(a: AuthContext) {
-    if (!a.roles.includes('super_admin')) throw forbidden('SUPER_ADMIN_REQUIRED');
+    if (!a.roles.includes(FOUNDER_ROLE)) throw forbidden('FOUNDER_REQUIRED');
+  }
+
+  /** The founder and super admins run the team; only the founder deals in super admins. */
+  private manager(a: AuthContext, roles: string[] = []) {
+    if (!a.roles.includes(FOUNDER_ROLE) && !a.roles.includes('super_admin')) throw forbidden('SUPER_ADMIN_REQUIRED');
+    if (roles.some((r) => FOUNDER_GRANTS.includes(r))) this.founder(a);
   }
 
   async invites(a: AuthContext) {
-    this.founder(a);
+    this.manager(a);
     const rows = await this.prisma.db.staffInvite.findMany({ orderBy: { createdAt: 'desc' }, take: 200 });
     const users = await this.prisma.db.user.findMany({
       where: { email: { in: rows.map((r) => r.email) } },
@@ -55,8 +66,11 @@ export class StaffService {
    * the roles are given at once; otherwise on their first proven sign-in.
    */
   async invite(a: AuthContext, body: z.infer<typeof staffInviteBody>) {
-    this.founder(a);
+    this.manager(a, body.roles);
     const email = body.email.toLowerCase();
+    // An invitation already promising founder rights is the founder's to change.
+    const prior = await this.prisma.db.staffInvite.findUnique({ where: { email }, select: { roles: true } });
+    if (prior) this.manager(a, prior.roles);
     const invite = await this.prisma.db.staffInvite.upsert({
       where: { email },
       update: { roles: body.roles, note: body.note ?? null, createdById: a.user.id, claimedAt: null, claimedById: null },
@@ -69,15 +83,16 @@ export class StaffService {
   }
 
   async removeInvite(a: AuthContext, id: string) {
-    this.founder(a);
+    this.manager(a);
     const invite = await this.prisma.db.staffInvite.findUnique({ where: { id } });
     if (!invite) throw notFound();
+    this.manager(a, invite.roles);
     await this.prisma.db.staffInvite.delete({ where: { id } });
     await this.audit.record({ actor: a.user, action: 'staff.invite_removed', resourceType: 'StaffInvite', resourceId: id, metadata: { email: invite.email } });
     return { removed: true };
   }
 
-  /** What a launch reset would remove, counted, so the founder sees it before typing the phrase. */
+  /** What a launch reset would remove, counted, and who holds staff roles now, for the founder to see first. */
   async resetPreview(a: AuthContext) {
     this.founder(a);
     const db = this.prisma.db;
@@ -88,45 +103,45 @@ export class StaffService {
         select: { role: { select: { key: true } }, user: { select: { email: true } } },
       }),
     ]);
-    const kept = new Map<string, Set<string>>();
+    const current = new Map<string, Set<string>>();
     for (const s of staff) {
       if (s.user.email.endsWith('@faith.dev')) continue;
-      const set = kept.get(s.user.email) ?? new Set<string>();
+      const set = current.get(s.user.email) ?? new Set<string>();
       set.add(s.role.key);
-      kept.set(s.user.email, set);
+      current.set(s.user.email, set);
     }
     return {
       counts: { users, orders, products, courses, communities, organizations },
-      remembered: [...kept.entries()].map(([email, roles]) => ({ email, roles: [...roles] })),
+      staff: [...current.entries()].map(([email, roles]) => ({ email, roles: [...roles] })),
+      founderEmail: a.user.email.toLowerCase(),
     };
   }
 
   /**
    * Removes every account and everything made with them, the founder's own included, so the
-   * platform opens empty. Before anything goes:
-   *   1. an encrypted backup of the whole database is written to storage (no backup, no reset);
-   *   2. every real staff member's roles are kept as an invitation to their email, so the founder
-   *      and the team get their rights back when they sign in again with the same proven address.
+   * platform opens empty. Before anything goes, an encrypted backup of the whole database is
+   * written to storage (no backup, no reset). Then the only staff left are the team the founder
+   * names: the founder and the super admins, promised to their email addresses and given when
+   * each signs in with that address proven (Google). Every other invitation and role goes.
    * Reference data (roles, plans, categories, settings, exchange rates) stays.
    */
-  async reset(a: AuthContext, ip?: string) {
+  async reset(a: AuthContext, body: z.infer<typeof launchResetBody>, ip?: string) {
     this.founder(a);
+    // A typo here would leave FAITH without a founder: the address must be the founder's own, or
+    // one the server already trusts as a founder (FOUNDER_EMAILS).
+    const founderEmail = body.founderEmail.toLowerCase();
+    if (founderEmail !== a.user.email.toLowerCase() && !founderEmails().includes(founderEmail)) throw badRequest('FOUNDER_EMAIL_UNKNOWN');
+    // No note: notes are shown as written, and the role badges already say who each person is.
+    const team = [
+      { email: founderEmail, roles: [FOUNDER_ROLE, 'super_admin'] },
+      ...body.superAdmins.map((email) => ({ email: email.toLowerCase(), roles: ['super_admin'] })),
+    ];
+
     const backup = await this.backups.run();
     if (!backup) throw conflict('BACKUP_RUNNING');
 
     const db = this.prisma.db;
     const preview = await this.resetPreview(a);
-    for (const r of preview.remembered) {
-      const email = r.email.toLowerCase();
-      const prior = await db.staffInvite.findUnique({ where: { email } });
-      const roles = [...new Set([...(prior?.roles ?? []), ...r.roles])];
-      await db.staffInvite.upsert({
-        where: { email },
-        update: { roles, claimedAt: null, claimedById: null, note: prior?.note ?? 'kept by the launch reset' },
-        create: { email, roles, note: 'kept by the launch reset' },
-      });
-    }
-
     const tables = await db.$queryRaw<{ tablename: string }[]>`SELECT tablename FROM pg_tables WHERE schemaname = current_schema()`;
     const wipe = tables.map((t) => t.tablename).filter((t) => !RESET_KEEP.has(t));
     await db.$transaction(async (tx) => {
@@ -136,14 +151,17 @@ export class StaffService {
       await tx.$executeRawUnsafe(`TRUNCATE TABLE ${wipe.map(quote).join(', ')} RESTART IDENTITY CASCADE`);
       await tx.platformSetting.deleteMany({ where: { key: 'platform.demoData' } });
       await tx.featureFlag.updateMany({ data: { allowUsers: [] } });
+      // The team starts over too: only the people named here are promised a staff role.
+      await tx.staffInvite.deleteMany({});
+      await tx.staffInvite.createMany({ data: team });
       await tx.auditLog.create({
         data: {
           actorId: null, action: 'platform.launch_reset', resourceType: 'platform', ipAddress: ip,
-          metadata: { by: a.user.email, backup: backup.name, removed: preview.counts, remembered: preview.remembered.length },
+          metadata: { by: a.user.email, backup: backup.name, removed: preview.counts, team: team.map((m) => ({ email: m.email, roles: m.roles })) },
         },
       });
     }, { timeout: 120_000, maxWait: 20_000 });
-    logger.warn({ backup: backup.name, tables: wipe.length }, 'launch reset: every account removed');
-    return { backup: backup.name, removed: preview.counts, remembered: preview.remembered };
+    logger.warn({ backup: backup.name, tables: wipe.length, team: team.length }, 'launch reset: every account removed');
+    return { backup: backup.name, removed: preview.counts, team: team.map((m) => ({ email: m.email, roles: m.roles })) };
   }
 }

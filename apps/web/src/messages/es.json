@@ -207,7 +207,7 @@
     "QUIZ_CHANGED": "El docente cambió el test. Recarga la página y responde de nuevo.",
     "QUIZ_NOT_FOUND": "Esta lección no tiene test.",
     "QUIZ_REQUIRED": "Aprueba el test de la lección para completarla.",
-    "SUPER_ADMIN_REQUIRED": "Solo un fundador puede hacer esto.",
+    "SUPER_ADMIN_REQUIRED": "Solo el fundador o un superadministrador puede hacer esto.",
     "TRANSFER_NOT_CONFIGURED": "El pago a FAITH aún no está configurado. Inténtalo más tarde o escribe a soporte.",
     "VERIFICATION_REQUIRED": "Verifica tu identidad antes de retirar dinero.",
     "VERIFIED_FIELDS_LOCKED": "El nombre y los datos legales de una organización verificada son fijos. Escribe a soporte para cambiarlos.",
@@ -219,7 +219,18 @@
     "OAUTH_EMAIL_UNVERIFIED": "El proveedor no ha confirmado el correo de esta cuenta.",
     "OAUTH_FAILED": "No se pudo entrar con este proveedor. Inténtalo de nuevo.",
     "INVALID_OAUTH_STATE": "El enlace de acceso caducó. Empieza de nuevo.",
-    "CRYPTO_UNAVAILABLE": "El pago con cripto no está disponible ahora. Recarga la página o paga con tarjeta."
+    "CRYPTO_UNAVAILABLE": "El pago con cripto no está disponible ahora. Recarga la página o paga con tarjeta.",
+    "COMMENTS_OFF": "Los comentarios de este vídeo están desactivados.",
+    "COMMENT_NOT_FOUND": "El comentario no existe o fue eliminado.",
+    "COMMENT_TOO_FAST": "Demasiados comentarios seguidos. Espera un poco.",
+    "VIDEO_NOT_VISIBLE": "Este vídeo está oculto ahora y no admite comentarios.",
+    "VIDEO_OWNER_ONLY": "Solo el autor del vídeo puede hacerlo.",
+    "REPLY_NOT_PINNABLE": "Solo se pueden fijar comentarios, no respuestas.",
+    "FOUNDER_REQUIRED": "Solo el fundador puede hacer esto.",
+    "FOUNDER_PROTECTED": "La cuenta del fundador no se puede cambiar aquí.",
+    "FOUNDER_ROLE_LOCKED": "El rol de fundador no se da ni se quita aquí.",
+    "FOUNDER_EMAIL_UNKNOWN": "La dirección del fundador debe ser la tuya o una que el servidor nombre como fundador (FOUNDER_EMAILS).",
+    "SET_ON_PAYMENTS_PAGE": "Cámbialo en la página de Pagos."
   },
   "status": {
     "DRAFT": "Borrador",
@@ -1070,7 +1081,8 @@
       "educator": "Docente",
       "student": "Estudiante",
       "dispatcher": "Despachador en línea",
-      "super_support": "Súper soporte"
+      "super_support": "Súper soporte",
+      "founder": "Fundador (CEO)"
     },
     "features": {
       "analytics_advanced": "Analítica avanzada",
@@ -1221,7 +1233,9 @@
         "verification_submitted": "Documentos por revisar: {name}",
         "verification_approved": "Verificación aprobada: {name}",
         "verification_rejected": "Verificación no aprobada: {note}",
-        "video_moderated": "Tu vídeo fue retirado: {title}"
+        "video_moderated": "Tu vídeo fue retirado: {title}",
+        "video_comment": "{name} comentó tu vídeo «{title}»",
+        "video_reply": "{name} respondió a tu comentario en «{title}»"
       }
     },
     "settings": {
@@ -1984,7 +1998,9 @@
         "support": "responde chats y tickets.",
         "moderator": "revisa contenido, aplicaciones y documentos.",
         "finance": "retiros, pagos con tarjeta y el libro contable.",
-        "admin": "todas las secciones de la consola salvo las acciones de fundador."
+        "admin": "todas las secciones de la consola salvo las acciones de fundador.",
+        "founder": "todo, incluidos la tarjeta y la billetera de FAITH, la grabación de pantalla, la eliminación masiva y el reinicio de lanzamiento. Se nombra por correo en el servidor o en el reinicio; nunca se da aquí.",
+        "super_admin": "toda la consola y el equipo, salvo lo que solo hace el fundador: ajustes de dinero, grabación de pantalla, eliminación masiva, el reinicio y nombrar superadministradores."
       },
       "invites": "Invitaciones",
       "none": "Aún no hay invitaciones.",
@@ -1996,7 +2012,7 @@
       "removeBody": "{email} no recibirá estos roles. Los roles ya asignados se mantienen hasta que se quiten en la página de Usuarios.",
       "launchTitle": "Lanzamiento",
       "resetTitle": "Reinicio de lanzamiento: eliminar todas las cuentas",
-      "resetBody": "Antes del lanzamiento se eliminan todas las cuentas y todo lo creado con ellas, incluida la tuya. Primero se guarda una copia de seguridad cifrada de toda la base de datos. Los roles de personal se recuerdan por correo: vuelve a entrar con la misma dirección de Google para recuperar el tuyo. Todos los demás se registran desde cero.",
+      "resetBody": "Antes del lanzamiento se eliminan todas las cuentas y todo lo creado con ellas, incluida la tuya. Primero se guarda una copia de seguridad cifrada de toda la base de datos. Después, solo el equipo que nombres abajo recupera los permisos de personal; los demás se registran desde cero.",
       "counts": {
         "users": "Cuentas",
         "orders": "Pedidos",
@@ -2005,15 +2021,23 @@
         "communities": "Comunidades",
         "organizations": "Organizaciones"
       },
-      "resetKept": "Roles que se conservan por correo",
-      "resetKeptNone": "No hay cuentas de personal que conservar.",
+      "resetKept": "Roles de personal ahora (se eliminan si no se nombran abajo)",
+      "resetKeptNone": "Ahora nadie tiene un rol de personal.",
       "resetType": "Escribe {phrase} para confirmar",
       "resetConfirm": "Entiendo que se eliminarán todas las cuentas, incluida la mía, y que esto no se puede deshacer aquí.",
       "resetRun": "Eliminar todas las cuentas",
       "resetFresh": "Requiere haber iniciado sesión en los últimos 15 minutos.",
       "resetDone": "Hecho. FAITH empieza vacío.",
-      "resetDoneBody": "Copia de seguridad guardada como {backup}. Todas las sesiones terminaron. Vuelve a entrar con Google usando tu correo para recuperar tu rol.",
-      "resetSignIn": "Ir a iniciar sesión"
+      "resetDoneBody": "Copia guardada como {backup}. Todas las sesiones han terminado. Cada persona de abajo recibe su rol al entrar con su dirección mediante Google.",
+      "resetSignIn": "Ir a iniciar sesión",
+      "rosterTitle": "El equipo tras el lanzamiento",
+      "rosterBody": "Solo estas personas recuperan permisos de personal, cada una al entrar con esta dirección mediante Google. Todos los demás roles de personal e invitaciones se eliminan.",
+      "founderEmail": "Fundador y CEO",
+      "founderHint": "Tu propia dirección, o una que el servidor nombre como fundador. Recibe los roles Fundador (CEO) y Superadministrador.",
+      "superAdmins": "Superadministradores",
+      "superAdminsHint": "Una dirección por línea, hasta {max}. Gestionan la consola y el equipo, pero no los ajustes de dinero, la grabación de pantalla ni este reinicio.",
+      "teamBad": "Revisa estas direcciones: {emails}",
+      "teamTooMany": "Como máximo {max} superadministradores."
     },
     "pay": {
       "body": "Pagos de Pro y de cursos que llegan a FAITH con tarjeta o cripto. El pagador envía un comprobante; confírmalo cuando llegue el dinero.",
@@ -2505,17 +2529,18 @@
     "closed": "Chat terminado",
     "assistant": "Asistente de FAITH · responde al instante",
     "hide": "Ocultar chat",
-    "greeting": "¡Hola! Soy el asistente de FAITH. Pregunta sobre pagos, Pro, cursos, universidades o tu cuenta. Puedes llamar a una persona en cualquier momento.",
+    "greeting": "¡Hola! Soy el asistente de FAITH. Pregunta sobre pagos, Pro, cursos, universidades o tu cuenta. Si necesitas a alguien del equipo, pulsa «Hablar con una persona» abajo o escribe «operador».",
     "agent": "Equipo de FAITH",
     "typing": "Escribiendo…",
     "thanks": "¡Gracias por tu valoración!",
     "rate": "¿Qué tal te ayudamos?",
     "stars": "{n} de 5",
-    "handoff": "Llamar a una persona",
+    "handoff": "Hablar con una persona",
     "placeholder": "Escribe tu pregunta…",
     "send": "Enviar",
     "failed": "El mensaje no se envió. Inténtalo de nuevo.",
-    "end": "Terminar chat"
+    "end": "Terminar chat",
+    "queued": "Esperando a una persona…"
   },
   "campus": {
     "title": "Campus",
@@ -3048,7 +3073,40 @@
       },
       "org": "Canal de la organización",
       "noOrg": "Mi propio canal",
-      "publish": "Publicar"
+      "publish": "Publicar",
+      "commentsOn": "Permitir comentarios"
     }
+  },
+  "videoComments": {
+    "title": "Comentarios",
+    "placeholder": "Añade un comentario…",
+    "replyPlaceholder": "Escribe tu respuesta…",
+    "send": "Publicar",
+    "cancel": "Cancelar",
+    "hint": "Ctrl + Enter para publicar",
+    "reply": "Responder",
+    "replies": "Respuestas ({n})",
+    "hideReplies": "Ocultar respuestas",
+    "more": "Más comentarios",
+    "moreReplies": "Más respuestas",
+    "delete": "Eliminar",
+    "confirmDelete": "¿Eliminarlo?",
+    "confirmYes": "Sí, eliminar",
+    "confirmNo": "Mejor no",
+    "pin": "Fijar",
+    "unpin": "Desfijar",
+    "pinned": "Fijado por el autor",
+    "pinnedDone": "Comentario fijado",
+    "unpinnedDone": "Comentario desfijado",
+    "uploader": "Autor",
+    "empty": "Aún no hay comentarios. Sé el primero en opinar.",
+    "signIn": "Inicia sesión para comentar.",
+    "signInCta": "Iniciar sesión",
+    "off": "El autor desactivó los comentarios de este vídeo.",
+    "deletedUser": "Usuario eliminado",
+    "removed": "Comentario eliminado",
+    "loading": "Cargando comentarios…",
+    "failed": "No se pudieron cargar los comentarios. Recarga la página.",
+    "justNow": "justo ahora"
   }
 }

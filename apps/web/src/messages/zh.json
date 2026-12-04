@@ -207,7 +207,7 @@
     "QUIZ_CHANGED": "老师修改了测验。请刷新页面后重新作答。",
     "QUIZ_NOT_FOUND": "本课没有测验。",
     "QUIZ_REQUIRED": "通过本课测验才能完成本课。",
-    "SUPER_ADMIN_REQUIRED": "只有创始人可以执行此操作。",
+    "SUPER_ADMIN_REQUIRED": "只有创始人或超级管理员可以执行此操作。",
     "TRANSFER_NOT_CONFIGURED": "向 FAITH 付款尚未设置。请稍后重试或联系支持。",
     "VERIFICATION_REQUIRED": "提现前请先完成身份认证。",
     "VERIFIED_FIELDS_LOCKED": "已认证机构的名称和法律信息已锁定。如需修改，请联系支持。",
@@ -219,7 +219,18 @@
     "OAUTH_EMAIL_UNVERIFIED": "该账号的邮箱未经提供方确认。",
     "OAUTH_FAILED": "通过该提供方登录失败。请重试。",
     "INVALID_OAUTH_STATE": "登录链接已过期。请重新开始。",
-    "CRYPTO_UNAVAILABLE": "加密货币付款暂不可用。请刷新页面或用银行卡付款。"
+    "CRYPTO_UNAVAILABLE": "加密货币付款暂不可用。请刷新页面或用银行卡付款。",
+    "COMMENTS_OFF": "此视频已关闭评论。",
+    "COMMENT_NOT_FOUND": "评论不存在或已被删除。",
+    "COMMENT_TOO_FAST": "评论太频繁，请稍后再试。",
+    "VIDEO_NOT_VISIBLE": "该视频目前已隐藏，无法评论。",
+    "VIDEO_OWNER_ONLY": "只有视频作者可以执行此操作。",
+    "REPLY_NOT_PINNABLE": "只能置顶评论，不能置顶回复。",
+    "FOUNDER_REQUIRED": "只有创始人可以执行此操作。",
+    "FOUNDER_PROTECTED": "不能在此更改创始人的账号。",
+    "FOUNDER_ROLE_LOCKED": "创始人角色不在此授予或撤销。",
+    "FOUNDER_EMAIL_UNKNOWN": "创始人邮箱必须是您自己的邮箱，或服务器中设为创始人的邮箱（FOUNDER_EMAILS）。",
+    "SET_ON_PAYMENTS_PAGE": "请在“付款”页面更改此项。"
   },
   "status": {
     "DRAFT": "草稿",
@@ -1070,7 +1081,8 @@
       "educator": "教师",
       "student": "学生",
       "dispatcher": "在线调度员",
-      "super_support": "超级支持"
+      "super_support": "超级支持",
+      "founder": "创始人（CEO）"
     },
     "features": {
       "analytics_advanced": "高级分析",
@@ -1221,7 +1233,9 @@
         "verification_submitted": "待审核文件：{name}",
         "verification_approved": "认证已通过：{name}",
         "verification_rejected": "认证未通过：{note}",
-        "video_moderated": "您的视频已被下架：{title}"
+        "video_moderated": "您的视频已被下架：{title}",
+        "video_comment": "{name} 评论了你的视频“{title}”",
+        "video_reply": "{name} 回复了你在“{title}”下的评论"
       }
     },
     "settings": {
@@ -1984,7 +1998,9 @@
         "support": "回复对话和工单。",
         "moderator": "审核内容、应用和文件。",
         "finance": "提现、银行卡付款和账本。",
-        "admin": "除创始人操作外，控制台的所有部分。"
+        "admin": "除创始人操作外，控制台的所有部分。",
+        "founder": "全部权限，包括 FAITH 的银行卡和钱包、屏幕录制、批量删除和上线重置。通过服务器上的邮箱或上线重置指定，不在此授予。",
+        "super_admin": "整个控制台和团队，但不包括仅限创始人的操作：资金设置、屏幕录制、批量删除、上线重置和任命超级管理员。"
       },
       "invites": "邀请",
       "none": "还没有邀请。",
@@ -1996,7 +2012,7 @@
       "removeBody": "{email} 将不会获得这些角色。已授予的角色会保留，直到在用户页面移除。",
       "launchTitle": "上线",
       "resetTitle": "上线重置：删除所有账号",
-      "resetBody": "上线前，所有账号及其创建的一切都会被删除，包括您的账号。删除前会先保存整个数据库的加密备份。员工角色按邮箱保留：用同一个 Google 邮箱重新登录即可取回您的角色。其他人都从零开始注册。",
+      "resetBody": "上线前，所有账号及其创建的一切都会被删除，包括您的账号。删除前会先保存整个数据库的加密备份。之后只有您在下方指定的团队会重新获得员工权限；其他人都从零开始注册。",
       "counts": {
         "users": "账号",
         "orders": "订单",
@@ -2005,15 +2021,23 @@
         "communities": "社群",
         "organizations": "机构"
       },
-      "resetKept": "按邮箱保留的角色",
-      "resetKeptNone": "没有需要保留的员工账号。",
+      "resetKept": "当前员工角色（未在下方指定的将被删除）",
+      "resetKeptNone": "目前没有人担任员工角色。",
       "resetType": "输入 {phrase} 以确认",
       "resetConfirm": "我明白所有账号（包括我的）都将被删除，且无法在此撤销。",
       "resetRun": "删除所有账号",
       "resetFresh": "需要在最近 15 分钟内登录过。",
       "resetDone": "完成。FAITH 已从空白开始。",
-      "resetDoneBody": "备份已保存为 {backup}。所有会话均已结束。请用您的邮箱通过 Google 重新登录以取回角色。",
-      "resetSignIn": "前往登录"
+      "resetDoneBody": "备份已保存为 {backup}。所有会话已结束。下方每个人用自己的邮箱通过 Google 登录后即获得角色。",
+      "resetSignIn": "前往登录",
+      "rosterTitle": "上线后的团队",
+      "rosterBody": "只有这些人会重新获得员工权限，每人在用此邮箱通过 Google 登录时获得。其他所有员工角色和邀请都会删除。",
+      "founderEmail": "创始人兼 CEO",
+      "founderHint": "您自己的邮箱，或服务器中设为创始人的邮箱。获得“创始人（CEO）”和“超级管理员”角色。",
+      "superAdmins": "超级管理员",
+      "superAdminsHint": "每行一个邮箱，最多 {max} 个。他们管理控制台和团队，但无权更改资金设置、屏幕录制和此重置。",
+      "teamBad": "请检查这些邮箱：{emails}",
+      "teamTooMany": "超级管理员最多 {max} 名。"
     },
     "pay": {
       "body": "通过银行卡或加密货币付给 FAITH 的 Pro 和课程费用。付款人上传凭证；款项到账后请确认。",
@@ -2505,17 +2529,18 @@
     "closed": "对话已结束",
     "assistant": "FAITH 助手 · 即时回答",
     "hide": "隐藏对话",
-    "greeting": "您好！我是 FAITH 助手。可以问我关于付款、Pro、课程、大学或您账号的问题。您随时可以呼叫人工。",
+    "greeting": "您好！我是 FAITH 助手。可以问我关于付款、Pro、课程、大学或您账号的问题。如需人工服务，请点击下方的“联系人工客服”或输入“人工客服”。",
     "agent": "FAITH 团队",
     "typing": "正在输入…",
     "thanks": "感谢您的评分！",
     "rate": "我们的服务怎么样？",
     "stars": "{n} / 5",
-    "handoff": "呼叫人工",
+    "handoff": "联系人工客服",
     "placeholder": "写下您的问题…",
     "send": "发送",
     "failed": "消息未发送成功。请重试。",
-    "end": "结束对话"
+    "end": "结束对话",
+    "queued": "正在等待人工客服…"
   },
   "campus": {
     "title": "校园",
@@ -3048,7 +3073,40 @@
       },
       "org": "机构频道",
       "noOrg": "我自己的频道",
-      "publish": "发布"
+      "publish": "发布",
+      "commentsOn": "允许评论"
     }
+  },
+  "videoComments": {
+    "title": "评论",
+    "placeholder": "发表评论…",
+    "replyPlaceholder": "写下你的回复…",
+    "send": "发布",
+    "cancel": "取消",
+    "hint": "Ctrl + Enter 发布",
+    "reply": "回复",
+    "replies": "回复（{n}）",
+    "hideReplies": "收起回复",
+    "more": "更多评论",
+    "moreReplies": "更多回复",
+    "delete": "删除",
+    "confirmDelete": "确定删除？",
+    "confirmYes": "删除",
+    "confirmNo": "保留",
+    "pin": "置顶",
+    "unpin": "取消置顶",
+    "pinned": "作者已置顶",
+    "pinnedDone": "评论已置顶",
+    "unpinnedDone": "已取消置顶",
+    "uploader": "作者",
+    "empty": "还没有评论，来发表第一条吧。",
+    "signIn": "登录后即可发表评论。",
+    "signInCta": "登录",
+    "off": "作者已关闭此视频的评论。",
+    "deletedUser": "已注销用户",
+    "removed": "评论已删除",
+    "loading": "正在加载评论…",
+    "failed": "评论加载失败，请刷新页面。",
+    "justNow": "刚刚"
   }
 }

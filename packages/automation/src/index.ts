@@ -88,10 +88,10 @@ async function runAction(db: PrismaClient, action: Action, event: OutboxEvent): 
   throw new Error(`unknown action ${(action as { type: string }).type}`);
 }
 
-/** The people who run the platform: every active admin and super admin. */
+/** The people who run the platform: every active admin, super admin and the founder. */
 async function platformOwners(db: PrismaClient): Promise<string[]> {
   const rows = await db.user.findMany({
-    where: { status: 'ACTIVE', roles: { some: { role: { key: { in: ['admin', 'super_admin'] } } } } },
+    where: { status: 'ACTIVE', roles: { some: { role: { key: { in: ['admin', 'super_admin', 'founder'] } } } } },
     select: { id: true },
   });
   return rows.map((r) => r.id);

@@ -207,7 +207,7 @@
     "QUIZ_CHANGED": "Öğretmen testi değiştirdi. Sayfayı yenileyip yeniden yanıtlayın.",
     "QUIZ_NOT_FOUND": "Bu dersin testi yok.",
     "QUIZ_REQUIRED": "Dersi tamamlamak için testini geçin.",
-    "SUPER_ADMIN_REQUIRED": "Bunu yalnızca bir kurucu yapabilir.",
+    "SUPER_ADMIN_REQUIRED": "Bunu yalnızca kurucu veya baş yönetici yapabilir.",
     "TRANSFER_NOT_CONFIGURED": "FAITH'e ödeme henüz ayarlanmadı. Daha sonra deneyin veya desteğe yazın.",
     "VERIFICATION_REQUIRED": "Para çekmeden önce kimliğinizi doğrulayın.",
     "VERIFIED_FIELDS_LOCKED": "Doğrulanmış bir kurumun adı ve yasal bilgileri sabittir. Değiştirmek için desteğe yazın.",
@@ -219,7 +219,18 @@
     "OAUTH_EMAIL_UNVERIFIED": "Bu hesabın e-posta adresi sağlayıcı tarafından doğrulanmamış.",
     "OAUTH_FAILED": "Bu sağlayıcıyla giriş yapılamadı. Tekrar deneyin.",
     "INVALID_OAUTH_STATE": "Giriş bağlantısının süresi doldu. Yeniden başlayın.",
-    "CRYPTO_UNAVAILABLE": "Kripto ödeme şu anda kullanılamıyor. Sayfayı yenileyin veya kartla ödeyin."
+    "CRYPTO_UNAVAILABLE": "Kripto ödeme şu anda kullanılamıyor. Sayfayı yenileyin veya kartla ödeyin.",
+    "COMMENTS_OFF": "Bu videoda yorumlar kapalı.",
+    "COMMENT_NOT_FOUND": "Yorum bulunamadı veya silinmiş.",
+    "COMMENT_TOO_FAST": "Arka arkaya çok fazla yorum yaptınız. Biraz bekleyin.",
+    "VIDEO_NOT_VISIBLE": "Bu video şu anda gizli; yorum yapılamaz.",
+    "VIDEO_OWNER_ONLY": "Bunu yalnızca videonun yazarı yapabilir.",
+    "REPLY_NOT_PINNABLE": "Yalnızca yorumlar sabitlenebilir, yanıtlar sabitlenemez.",
+    "FOUNDER_REQUIRED": "Bunu yalnızca kurucu yapabilir.",
+    "FOUNDER_PROTECTED": "Kurucunun hesabı burada değiştirilemez.",
+    "FOUNDER_ROLE_LOCKED": "Kurucu rolü burada verilmez ve geri alınmaz.",
+    "FOUNDER_EMAIL_UNKNOWN": "Kurucu adresi sizin adresiniz ya da sunucuda kurucu olarak tanımlı bir adres (FOUNDER_EMAILS) olmalı.",
+    "SET_ON_PAYMENTS_PAGE": "Bunu Ödemeler sayfasından değiştirin."
   },
   "status": {
     "DRAFT": "Taslak",
@@ -1070,7 +1081,8 @@
       "educator": "Öğretmen",
       "student": "Öğrenci",
       "dispatcher": "Çevrim içi sevk görevlisi",
-      "super_support": "Süper Destek"
+      "super_support": "Süper Destek",
+      "founder": "Kurucu (CEO)"
     },
     "features": {
       "analytics_advanced": "Gelişmiş analiz",
@@ -1221,7 +1233,9 @@
         "verification_submitted": "İncelenecek belgeler: {name}",
         "verification_approved": "Doğrulama onaylandı: {name}",
         "verification_rejected": "Doğrulama onaylanmadı: {note}",
-        "video_moderated": "Videonuz yayından kaldırıldı: {title}"
+        "video_moderated": "Videonuz yayından kaldırıldı: {title}",
+        "video_comment": "{name} videonuza yorum yaptı: “{title}”",
+        "video_reply": "{name}, “{title}” videosundaki yorumunuza yanıt verdi"
       }
     },
     "settings": {
@@ -1984,7 +1998,9 @@
         "support": "sohbetleri ve talepleri yanıtlar.",
         "moderator": "içerikleri, uygulamaları ve belgeleri inceler.",
         "finance": "ödemeler, kart ödemeleri ve muhasebe defteri.",
-        "admin": "kurucu işlemleri dışında konsolun her bölümü."
+        "admin": "kurucu işlemleri dışında konsolun her bölümü.",
+        "founder": "her şey; FAITH kartı ve cüzdanı, ekran kaydı, toplu kaldırma ve lansman sıfırlaması dahil. Sunucuda e-postayla veya sıfırlamada belirlenir, burada verilmez.",
+        "super_admin": "tüm konsol ve ekip; yalnızca kurucunun yaptıkları hariç: para ayarları, ekran kaydı, toplu kaldırma, sıfırlama ve baş yönetici atamak."
       },
       "invites": "Davetler",
       "none": "Henüz davet yok.",
@@ -1996,7 +2012,7 @@
       "removeBody": "{email} bu rolleri almayacak. Zaten verilmiş roller, Kullanıcılar sayfasında kaldırılana kadar kalır.",
       "launchTitle": "Lansman",
       "resetTitle": "Lansman sıfırlaması: tüm hesapları kaldır",
-      "resetBody": "Lansmandan önce tüm hesaplar ve onlarla oluşturulan her şey silinir, sizinki dahil. Önce tüm veritabanının şifreli bir yedeği alınır. Personel rolleri e-postayla hatırlanır: rolünüzü geri almak için aynı Google adresiyle yeniden giriş yapın. Diğer herkes sıfırdan kaydolur.",
+      "resetBody": "Lansmandan önce tüm hesaplar ve onlarla oluşturulan her şey kaldırılır, sizinki de. Önce tüm veritabanının şifreli bir yedeği kaydedilir. Ardından personel yetkileri yalnızca aşağıda belirttiğiniz ekibe geri döner; diğer herkes sıfırdan kaydolur.",
       "counts": {
         "users": "Hesaplar",
         "orders": "Siparişler",
@@ -2005,15 +2021,23 @@
         "communities": "Topluluklar",
         "organizations": "Kurumlar"
       },
-      "resetKept": "E-postayla korunan roller",
-      "resetKeptNone": "Korunacak personel hesabı yok.",
+      "resetKept": "Şu anki personel rolleri (aşağıda belirtilmezse silinir)",
+      "resetKeptNone": "Şu anda kimsede personel rolü yok.",
       "resetType": "Onaylamak için {phrase} yazın",
       "resetConfirm": "Benimki dahil tüm hesapların silineceğini ve bunun burada geri alınamayacağını anlıyorum.",
       "resetRun": "Tüm hesapları kaldır",
       "resetFresh": "Son 15 dakika içinde giriş yapmış olmanız gerekir.",
       "resetDone": "Tamam. FAITH boş başlıyor.",
-      "resetDoneBody": "Yedek {backup} olarak kaydedildi. Tüm oturumlar sonlandı. Rolünüzü geri almak için e-postanızla Google üzerinden yeniden giriş yapın.",
-      "resetSignIn": "Girişe git"
+      "resetDoneBody": "Yedek {backup} adıyla kaydedildi. Tüm oturumlar sona erdi. Aşağıdaki her kişi kendi adresiyle Google üzerinden giriş yaptığında rolünü alır.",
+      "resetSignIn": "Girişe git",
+      "rosterTitle": "Lansmandan sonraki ekip",
+      "rosterBody": "Personel yetkileri yalnızca bu kişilere geri döner: her birine bu adresle Google üzerinden giriş yaptığında. Diğer tüm personel rolleri ve davetler silinir.",
+      "founderEmail": "Kurucu ve CEO",
+      "founderHint": "Kendi adresiniz ya da sunucuda kurucu olarak tanımlı bir adres. Kurucu (CEO) ve Baş yönetici rollerini alır.",
+      "superAdmins": "Baş yöneticiler",
+      "superAdminsHint": "Her satıra bir adres, en fazla {max}. Konsolu ve ekibi yönetirler; para ayarları, ekran kaydı ve bu sıfırlama hariç.",
+      "teamBad": "Şu adresleri kontrol edin: {emails}",
+      "teamTooMany": "En fazla {max} baş yönetici."
     },
     "pay": {
       "body": "FAITH'e kartla veya kriptoyla gelen Pro ve kurs ödemeleri. Ödeyen dekont gönderir; para gelince onaylayın.",
@@ -2505,17 +2529,18 @@
     "closed": "Sohbet sona erdi",
     "assistant": "FAITH asistanı · anında yanıtlar",
     "hide": "Sohbeti gizle",
-    "greeting": "Merhaba! Ben FAITH asistanıyım. Ödemeler, Pro, kurslar, üniversiteler veya hesabınız hakkında sorun. İstediğiniz an bir insanı çağırabilirsiniz.",
+    "greeting": "Merhaba! Ben FAITH asistanıyım. Ödemeler, Pro, kurslar, üniversiteler veya hesabınız hakkında sorun. Bir ekip üyesine ihtiyacınız varsa aşağıdaki “Operatörle konuş” düğmesine basın veya “operatör” yazın.",
     "agent": "FAITH ekibi",
     "typing": "Yazıyor…",
     "thanks": "Puanınız için teşekkürler!",
     "rate": "Nasıl yardımcı olduk?",
     "stars": "5 üzerinden {n}",
-    "handoff": "Bir insanı çağır",
+    "handoff": "Operatörle konuş",
     "placeholder": "Sorunuzu yazın…",
     "send": "Gönder",
     "failed": "Mesaj gönderilemedi. Tekrar deneyin.",
-    "end": "Sohbeti bitir"
+    "end": "Sohbeti bitir",
+    "queued": "Operatör bekleniyor…"
   },
   "campus": {
     "title": "Kampüs",
@@ -3048,7 +3073,40 @@
       },
       "org": "Kurum kanalı",
       "noOrg": "Kendi kanalım",
-      "publish": "Yayımla"
+      "publish": "Yayımla",
+      "commentsOn": "Yorumlara izin ver"
     }
+  },
+  "videoComments": {
+    "title": "Yorumlar",
+    "placeholder": "Yorum ekleyin…",
+    "replyPlaceholder": "Yanıtınızı yazın…",
+    "send": "Gönder",
+    "cancel": "İptal",
+    "hint": "Göndermek için Ctrl + Enter",
+    "reply": "Yanıtla",
+    "replies": "Yanıtlar ({n})",
+    "hideReplies": "Yanıtları gizle",
+    "more": "Daha fazla yorum",
+    "moreReplies": "Daha fazla yanıt",
+    "delete": "Sil",
+    "confirmDelete": "Silinsin mi?",
+    "confirmYes": "Evet, sil",
+    "confirmNo": "Hayır",
+    "pin": "Sabitle",
+    "unpin": "Sabitlemeyi kaldır",
+    "pinned": "Yazar tarafından sabitlendi",
+    "pinnedDone": "Yorum sabitlendi",
+    "unpinnedDone": "Yorumun sabitlemesi kaldırıldı",
+    "uploader": "Yazar",
+    "empty": "Henüz yorum yok. İlk yorumu siz yapın.",
+    "signIn": "Yorum bırakmak için giriş yapın.",
+    "signInCta": "Giriş yap",
+    "off": "Yazar bu videoda yorumları kapattı.",
+    "deletedUser": "Silinmiş kullanıcı",
+    "removed": "Yorum silindi",
+    "loading": "Yorumlar yükleniyor…",
+    "failed": "Yorumlar yüklenemedi. Sayfayı yenileyin.",
+    "justNow": "az önce"
   }
 }

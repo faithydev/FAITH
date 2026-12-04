@@ -81,17 +81,58 @@ const TOPICS: Topic[] = [
   },
 ];
 
-const NO_MATCH: Record<Lang, string> = {
-  uz: "Bu savolga aniq javob topa olmadim. «Operator bilan gaplashish» tugmasini bosing — xodim ulanadi, ungacha men shu yerdaman.",
-  ru: 'Не нашёл точного ответа. Нажмите «Связаться с оператором» — подключится сотрудник, а я пока буду здесь.',
-  en: "I couldn't find an exact answer. Press “Talk to a person” and someone from the team will join; I'll stay with you until then.",
+/**
+ * The help chat's button that asks for a person, exactly as the web app labels it in each
+ * interface language (`support.handoff` in apps/web/src/messages). The assistant names it by
+ * this label, so what it says matches what the person sees.
+ */
+export const BUTTON: Record<string, string> = {
+  uz: 'Operator bilan gaplashish',
+  ru: 'Связаться с оператором',
+  en: 'Talk to a person',
+  tr: 'Operatörle konuş',
+  kk: 'Оператормен сөйлесу',
+  ar: 'تحدث مع موظف الدعم',
+  zh: '联系人工客服',
+  es: 'Hablar con una persona',
 };
 
-export const GREETING: Record<Lang, string> = {
-  uz: "Salom! Men FAITH yordamchisiman. Savolingizni yozing — darhol javob beraman. Odam bilan gaplashmoqchi bo'lsangiz, «Operator bilan gaplashish» tugmasini bosing.",
-  ru: 'Здравствуйте! Я помощник FAITH. Напишите вопрос — отвечу сразу. Чтобы поговорить с человеком, нажмите «Связаться с оператором».',
-  en: "Hi! I'm the FAITH assistant. Ask anything and I'll answer right away. To talk to a person, press “Talk to a person”.",
+export const button = (locale: string) => BUTTON[locale] ?? BUTTON.en!;
+
+const NO_MATCH: Record<Lang, (b: string) => string> = {
+  uz: (b) => `Bu savolga aniq javob topa olmadim. Pastdagi «${b}» tugmasini bosing — xodim ulanadi, ungacha men shu yerdaman.`,
+  ru: (b) => `Не нашёл точного ответа. Нажмите «${b}» внизу — подключится сотрудник, а я пока буду здесь.`,
+  en: (b) => `I couldn't find an exact answer. Press “${b}” below and someone from the team will join; I'll stay with you until then.`,
 };
+
+const GREETINGS: Record<Lang, (b: string) => string> = {
+  uz: (b) => `Salom! Men FAITH yordamchisiman. Savolingizni yozing — darhol javob beraman. Odam bilan gaplashmoqchi bo'lsangiz, pastdagi «${b}» tugmasini bosing yoki «operator» deb yozing.`,
+  ru: (b) => `Здравствуйте! Я помощник FAITH. Напишите вопрос — отвечу сразу. Чтобы поговорить с человеком, нажмите «${b}» внизу или напишите «оператор».`,
+  en: (b) => `Hi! I'm the FAITH assistant. Ask anything and I'll answer right away. To talk to a person, press “${b}” below or type “operator”.`,
+};
+
+/** The assistant's first message, naming the button as it reads in the person's interface language. */
+export const greeting = (locale: string) => GREETINGS[lang(locale)](button(locale));
+
+/**
+ * The person asks for a human in words ("operator kerak", "позовите оператора", "talk to a
+ * person"). That does what the button does, so nobody has to find the button first. A plain
+ * mention of staff in a question ("xodimlar qachon tasdiqlaydi?") does not count.
+ */
+const ASKS_FOR_PERSON = new RegExp([
+  'operat(?:or|ör)', 'operador', 'оператор',
+  'odam bilan', 'odamga ula', 'inson bilan', 'xodim bilan', 'xodimga ula', 'admin bilan', 'jonli (?:odam|xodim)',
+  'одам билан', 'ходим билан',
+  'с человеком', 'живо(?:й|го|м) человек', 'с сотрудником', 'менеджер',
+  '\\bhuman\\b', 'real person', 'live agent', 'talk to (?:a (?:person|human|real)|someone|somebody)', 'customer (?:service|support)',
+  'temsilci', 'canlı destek', 'insanla', 'müşteri hizmetleri',
+  'адаммен', 'қызметкермен',
+  '人工客服', '转人工', '人工服务', '客服', '真人',
+  'موظف الدعم', 'مع موظف', 'بشري', 'شخص حقيقي', 'خدمة العملاء',
+  'humano', 'con una persona', 'con un agente', 'hablar con alguien',
+].join('|'), 'i');
+
+export const asksForPerson = (text: string) => ASKS_FOR_PERSON.test(text);
 
 export const HANDOFF: Record<Lang, string> = {
   uz: "So'rovingiz operatorlarga yuborildi. Kim bo'sh bo'lsa, shu yerga ulanadi. Ungacha savollaringizga men javob berib turaman.",
@@ -116,5 +157,5 @@ export const lang = (locale: string): Lang => (locale === 'uz' || locale === 'ru
 export function faqAnswer(locale: string, text: string) {
   const l = lang(locale);
   const t = TOPICS.find((x) => x.words.test(text));
-  return t ? t.answer[l] : NO_MATCH[l];
+  return t ? t.answer[l] : NO_MATCH[l](button(locale));
 }

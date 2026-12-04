@@ -191,12 +191,15 @@ describe('transfers to FAITH card, confirmed by FAITH staff', () => {
     expect((await upgrade(buyer).expect(409)).body.error.code).toBe('TRANSFER_NOT_CONFIGURED');
     expect(await t.db.subscription.count({ where: { userId: buyer.id } })).toBe(0);
 
-    // Where the money goes is a founder's call; other staff cannot change it.
+    // Where the money goes is the founder's call; other staff, super admins included, cannot change it.
     const admin = await t.signUp();
     await t.makeStaff(admin.id, 'admin');
     await admin.agent.put('/v1/admin/payments/transfer-account').send(card).expect(403);
+    const superAdmin = await t.signUp();
+    await t.makeStaff(superAdmin.id, 'super_admin');
+    expect((await superAdmin.agent.put('/v1/admin/payments/transfer-account').send(card).expect(403)).body.error.code).toBe('FOUNDER_REQUIRED');
     const founder = await t.signUp();
-    await t.makeStaff(founder.id, 'super_admin');
+    await t.makeStaff(founder.id, 'founder');
     await founder.agent.put('/v1/admin/payments/transfer-account').send(card).expect(200);
     expect((await admin.agent.get('/v1/admin/payments/transfer-account').expect(200)).body).toMatchObject({ enabled: true, cardNumber: faithCard });
 
@@ -337,8 +340,11 @@ describe("crypto to FAITH's TON wallet", () => {
     const admin = await t.signUp();
     await t.makeStaff(admin.id, 'admin');
     await admin.agent.put('/v1/admin/payments/crypto-wallet').send(wallet).expect(403);
+    const superAdmin = await t.signUp();
+    await t.makeStaff(superAdmin.id, 'super_admin');
+    expect((await superAdmin.agent.put('/v1/admin/payments/crypto-wallet').send(wallet).expect(403)).body.error.code).toBe('FOUNDER_REQUIRED');
     const founder = await t.signUp();
-    await t.makeStaff(founder.id, 'super_admin');
+    await t.makeStaff(founder.id, 'founder');
     // One wrong character fails the checksum; a wallet takes at least one coin.
     await founder.agent.put('/v1/admin/payments/crypto-wallet').send({ ...wallet, address: address.replace('pLw9', 'pLw8') }).expect(422);
     await founder.agent.put('/v1/admin/payments/crypto-wallet').send({ ...wallet, usdt: false, ton: false }).expect(422);
@@ -349,7 +355,7 @@ describe("crypto to FAITH's TON wallet", () => {
     // The general settings page cannot redirect FAITH's money, not even for a founder.
     for (const key of [SETTING_KEYS.cryptoWallet, SETTING_KEYS.transferAccount]) {
       const r = await founder.agent.put(`/v1/admin/settings/${key}`).send({ value: { enabled: true, address: 'UQ-elsewhere', cardNumber: '8600000000000000' }, confirm: true }).expect(403);
-      expect(r.body.error.code).toBe('SUPER_ADMIN_REQUIRED');
+      expect(r.body.error.code).toBe('SET_ON_PAYMENTS_PAGE');
     }
     expect((await t.db.platformSetting.findUniqueOrThrow({ where: { key: SETTING_KEYS.cryptoWallet } })).value).toMatchObject({ address });
     expect(await t.db.platformSetting.count({ where: { key: SETTING_KEYS.transferAccount } })).toBe(0);
@@ -506,12 +512,12 @@ describe('protected video', () => {
     expect(next).toMatchObject({ strikes: 1, blockedUntil: null });
   });
 
-  it('lets only a founder capture FAITH; staff stay protected like everyone else', async () => {
+  it('lets only the founder capture FAITH; super admins and staff stay protected like everyone else', async () => {
     const { student, lesson } = await paidLesson();
     await t.http.get('/v1/protection/capture').expect(401);
     expect((await student.agent.get('/v1/protection/capture').expect(200)).body).toEqual({ allowed: false });
 
-    for (const role of ['admin', 'super_support', 'support'] as const) {
+    for (const role of ['super_admin', 'admin', 'super_support', 'support'] as const) {
       const staff = await t.signUp();
       await t.makeStaff(staff.id, role);
       expect((await staff.agent.get('/v1/protection/capture').expect(200)).body).toEqual({ allowed: false });
@@ -520,7 +526,7 @@ describe('protected video', () => {
     }
 
     const founder = await t.signUp();
-    await t.makeStaff(founder.id, 'super_admin');
+    await t.makeStaff(founder.id, 'founder');
     expect((await founder.agent.get('/v1/protection/capture').expect(200)).body).toEqual({ allowed: true });
     const free = (await founder.agent.post('/v1/protection/violations').send({ kind: 'screenshot_key', contentId: lesson.id }).expect(200)).body;
     expect(free).toMatchObject({ strikes: 0, exempt: true });

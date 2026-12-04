@@ -757,7 +757,17 @@ export const staffInviteBody = z.object({
 });
 /** The phrase typed to wipe every account before launch. */
 export const LAUNCH_PHRASE = 'FAITH LAUNCH';
-export const launchResetBody = z.object({ phrase: z.literal(LAUNCH_PHRASE), confirm: z.literal(true) });
+/**
+ * The launch reset names who runs FAITH afterwards: the founder (CEO) and up to five super admins,
+ * by the Google address each will sign in with. Nobody else keeps a staff role.
+ */
+export const launchResetBody = z.object({
+  phrase: z.literal(LAUNCH_PHRASE),
+  confirm: z.literal(true),
+  founderEmail: email,
+  superAdmins: z.array(email).max(5).default([]),
+}).refine((b) => !b.superAdmins.includes(b.founderEmail), { path: ['superAdmins'], message: 'founder_listed_twice' })
+  .refine((b) => new Set(b.superAdmins).size === b.superAdmins.length, { path: ['superAdmins'], message: 'duplicate_email' });
 /** FAITH's own card, where Pro and course payments are sent until a payment partner is connected. */
 export const transferAccountBody = z.object({
   enabled: z.boolean(),
@@ -899,7 +909,17 @@ export const videoUpdateBody = z.object({
   title: shortText.optional(),
   description: z.string().trim().max(5000).optional(),
   visibility: z.enum(['PUBLIC', 'UNLISTED', 'MEMBERS']).optional(),
+  commentsOn: z.boolean().optional(),
 });
+
+/** Plain text: no control characters or text-direction overrides, and at most one blank line in a row. */
+const commentText = z.string().trim().max(2000)
+  // eslint-disable-next-line no-control-regex -- removing control characters is the point
+  .transform((s) => s.replace(/[\u0000-\u0008\u000B-\u001F\u007F\u202A-\u202E\u2066-\u2069]/g, '').replace(/\n{3,}/g, '\n\n').trim())
+  .pipe(z.string().min(1));
+/** A comment under a video; with `parentId`, a reply in that comment's thread. */
+export const videoCommentBody = z.object({ body: commentText, parentId: z.string().min(1).max(40).optional() });
+export const videoCommentPinBody = z.object({ pinned: z.boolean() });
 
 // --- Support chat ---------------------------------------------------------------------
 

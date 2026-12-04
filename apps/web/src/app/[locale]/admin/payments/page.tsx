@@ -27,7 +27,7 @@ export default async function AdminPayments({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const tab = TABS.includes(sp.status as (typeof TABS)[number]) ? (sp.status as (typeof TABS)[number]) : 'SUBMITTED';
   const { t, m, d, me } = await pageContext();
-  const founder = me.roles.includes('super_admin');
+  const founder = me.roles.includes('founder');
   const [account, wallet, receipts] = await Promise.all([
     api<Account>('/admin/payments/transfer-account'), api<Wallet>('/admin/payments/crypto-wallet'), api<Receipt[]>(`/admin/payments/receipts?status=${tab}`),
   ]);

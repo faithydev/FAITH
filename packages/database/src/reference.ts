@@ -48,14 +48,16 @@ export async function seedReference(db: PrismaClient): Promise<void> {
       update: { isStaff: STAFF_ROLES.includes(key) },
       create: { key, isStaff: STAFF_ROLES.includes(key) },
     });
-    for (const p of ROLE_PERMISSIONS[key]) {
-      const permissionId = permissions.get(p)!;
+    const wanted = ROLE_PERMISSIONS[key].map((p) => permissions.get(p)!);
+    for (const permissionId of wanted) {
       await db.rolePermission.upsert({
         where: { roleId_permissionId: { roleId: role.id, permissionId } },
         update: {},
         create: { roleId: role.id, permissionId },
       });
     }
+    // The config is the whole truth: a permission taken from a role here is taken in the database too.
+    await db.rolePermission.deleteMany({ where: { roleId: role.id, permissionId: { notIn: wanted } } });
   }
 
   const free = await db.subscriptionPlan.upsert({ where: { key: 'free' }, update: {}, create: { key: 'free', name: 'Free' } });

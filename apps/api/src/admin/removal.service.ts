@@ -6,6 +6,7 @@
  * Everything the account showed in public is taken down in the same transaction.
  */
 import { Injectable } from '@nestjs/common';
+import { FOUNDER_ROLE } from '@faith/config';
 import { badRequest, forbidden } from '../core/errors';
 import { AuditService } from '../core/platform.services';
 import { PrismaService } from '../core/prisma.service';
@@ -18,7 +19,7 @@ export class RemovalService {
   constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
 
   private assertOwner(a: AuthContext) {
-    if (!a.roles.includes('super_admin')) throw forbidden('SUPER_ADMIN_REQUIRED');
+    if (!a.roles.includes(FOUNDER_ROLE)) throw forbidden('FOUNDER_REQUIRED');
   }
 
   private async plan(a: AuthContext, keepEmails: string[]) {
@@ -69,6 +70,8 @@ export class RemovalService {
         await tx.course.updateMany({ where: { creatorId: owner, status: 'PUBLISHED' }, data: { status: 'ARCHIVED' } });
         await tx.community.updateMany({ where: { ownerId: owner }, data: { visibility: 'PRIVATE' } });
         await tx.post.updateMany({ where: { authorId: owner, status: 'VISIBLE' }, data: { status: 'REMOVED' } });
+        await tx.video.updateMany({ where: { ownerId: owner, status: 'VISIBLE' }, data: { status: 'REMOVED' } });
+        await tx.videoComment.updateMany({ where: { authorId: owner, status: 'VISIBLE' }, data: { status: 'REMOVED' } });
         await tx.channelMessage.updateMany({ where: { authorId: owner, status: 'VISIBLE' }, data: { status: 'REMOVED' } });
         await tx.liveChatMessage.updateMany({ where: { authorId: owner, status: 'VISIBLE' }, data: { status: 'REMOVED' } });
         await tx.liveStream.updateMany({ where: { hostId: owner, status: { in: ['SCHEDULED', 'LIVE'] } }, data: { status: 'ENDED', endedAt: now } });

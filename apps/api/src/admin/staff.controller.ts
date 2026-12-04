@@ -7,7 +7,7 @@ import { RateLimit } from '../core/rate-limit';
 import { ZBody } from '../core/zod';
 import { StaffService } from './staff.service';
 
-/** Founders only (the service checks super_admin on every call). */
+/** The founder and super admins run the team; the launch reset is the founder's alone (checked on every call). */
 @ApiTags('admin')
 @Controller('admin/staff')
 @RequirePermission('admin.access', 'admin.staff.invite')
@@ -36,7 +36,7 @@ export class StaffController {
 
   /** Irreversible except from the backup it writes first: fresh sign-in, the typed phrase, and a confirm. */
   @Post('launch-reset') @HttpCode(200) @RequirePermission('admin.launch.reset') @RequireRecentAuth(15) @RateLimit(2, 3600)
-  reset(@Auth() a: AuthContext, @ZBody(launchResetBody) _b: z.infer<typeof launchResetBody>, @ClientIp() ip?: string) {
-    return this.staff.reset(a, ip);
+  reset(@Auth() a: AuthContext, @ZBody(launchResetBody) b: z.infer<typeof launchResetBody>, @ClientIp() ip?: string) {
+    return this.staff.reset(a, b, ip);
   }
 }

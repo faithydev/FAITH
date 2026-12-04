@@ -4,6 +4,7 @@
  * sign-up form therefore gives nothing. Each invitation is used once, so a role an administrator
  * later takes away does not come back on the next sign-in.
  */
+import { FOUNDER_ROLE } from '@faith/config';
 import type { PrismaClient } from '@faith/database';
 import { logger } from '../core/logger';
 
@@ -18,6 +19,15 @@ export async function applyInvites(db: PrismaClient, userId: string): Promise<st
     if (!role) continue;
     await db.userRole.upsert({ where: { userId_roleId: { userId, roleId: role.id } }, update: {}, create: { userId, roleId: role.id } });
     granted.push(key);
+  }
+  // Only the launch reset's team list promises the founder role; it comes with the founder's badge.
+  if (granted.includes(FOUNDER_ROLE)) {
+    const now = new Date();
+    await db.verifiedBadge.upsert({
+      where: { userId },
+      update: { kind: 'founder', status: 'VERIFIED', verifiedAt: now, grantAt: now },
+      create: { userId, kind: 'founder', status: 'VERIFIED', verifiedAt: now, grantAt: now },
+    });
   }
   await db.staffInvite.update({ where: { id: invite.id }, data: { claimedAt: new Date(), claimedById: userId } });
   if (granted.length) {

@@ -207,7 +207,7 @@
     "QUIZ_CHANGED": "Oʻqituvchi testni oʻzgartirdi. Sahifani yangilab, qaytadan javob bering.",
     "QUIZ_NOT_FOUND": "Bu darsda test yoʻq.",
     "QUIZ_REQUIRED": "Darsni tugatish uchun uning testidan oʻting.",
-    "SUPER_ADMIN_REQUIRED": "Buni faqat asoschi qila oladi.",
+    "SUPER_ADMIN_REQUIRED": "Buni faqat asoschi yoki bosh administrator qila oladi.",
     "TRANSFER_NOT_CONFIGURED": "FAITH ga toʻlov hali sozlanmagan. Keyinroq urinib koʻring yoki qoʻllab-quvvatlashga yozing.",
     "VERIFICATION_REQUIRED": "Pul yechishdan oldin shaxsingizni tasdiqlang.",
     "VERIFIED_FIELDS_LOCKED": "Tasdiqlangan tashkilotning nomi va yuridik maʼlumotlari oʻzgarmaydi. Oʻzgartirish uchun qoʻllab-quvvatlashga yozing.",
@@ -219,7 +219,18 @@
     "OAUTH_EMAIL_UNVERIFIED": "Bu akkauntning email manzili provayder tomonidan tasdiqlanmagan.",
     "OAUTH_FAILED": "Bu provayder orqali kirib boʻlmadi. Qayta urinib koʻring.",
     "INVALID_OAUTH_STATE": "Kirish havolasining muddati oʻtgan. Qaytadan boshlang.",
-    "CRYPTO_UNAVAILABLE": "Kripto toʻlov hozir mavjud emas. Sahifani yangilang yoki karta orqali toʻlang."
+    "CRYPTO_UNAVAILABLE": "Kripto toʻlov hozir mavjud emas. Sahifani yangilang yoki karta orqali toʻlang.",
+    "COMMENTS_OFF": "Bu videoga izoh yozish yopilgan.",
+    "COMMENT_NOT_FOUND": "Izoh topilmadi yoki oʻchirilgan.",
+    "COMMENT_TOO_FAST": "Juda koʻp izoh yozdingiz. Biroz kutib, qayta urinib koʻring.",
+    "VIDEO_NOT_VISIBLE": "Video hozir yopiq, unga izoh yozib boʻlmaydi.",
+    "VIDEO_OWNER_ONLY": "Buni faqat video muallifi qila oladi.",
+    "REPLY_NOT_PINNABLE": "Faqat asosiy izohni qadash mumkin, javobni emas.",
+    "FOUNDER_REQUIRED": "Buni faqat asoschi qila oladi.",
+    "FOUNDER_PROTECTED": "Asoschining akkauntini bu yerda oʻzgartirib boʻlmaydi.",
+    "FOUNDER_ROLE_LOCKED": "Asoschi roli bu yerda berilmaydi va olib qoʻyilmaydi.",
+    "FOUNDER_EMAIL_UNKNOWN": "Asoschi manzili oʻzingizniki yoki serverda asoschi deb belgilangan manzil (FOUNDER_EMAILS) boʻlishi kerak.",
+    "SET_ON_PAYMENTS_PAGE": "Buni Toʻlovlar sahifasida oʻzgartiring."
   },
   "status": {
     "DRAFT": "Qoralama",
@@ -1070,7 +1081,8 @@
       "educator": "Oʻqituvchi",
       "student": "Talaba",
       "dispatcher": "Onlayn dispetcher",
-      "super_support": "Super Support"
+      "super_support": "Super Support",
+      "founder": "Asoschi (CEO)"
     },
     "features": {
       "analytics_advanced": "Kengaytirilgan tahlil",
@@ -1221,7 +1233,9 @@
         "verification_submitted": "Koʻrib chiqish uchun hujjatlar: {name}",
         "verification_approved": "Tasdiqlash maʼqullandi: {name}",
         "verification_rejected": "Tasdiqlash maʼqullanmadi: {note}",
-        "video_moderated": "Videongiz olib tashlandi: {title}"
+        "video_moderated": "Videongiz olib tashlandi: {title}",
+        "video_comment": "{name} videongizga izoh qoldirdi: «{title}»",
+        "video_reply": "{name} izohingizga javob berdi: «{title}»"
       }
     },
     "settings": {
@@ -1984,7 +1998,9 @@
         "support": "suhbat va murojaatlarga javob beradi.",
         "moderator": "kontent, ilovalar va hujjatlarni koʻrib chiqadi.",
         "finance": "pul yechishlar, karta toʻlovlari va hisob daftari.",
-        "admin": "asoschi amallaridan tashqari konsolning barcha qismlari."
+        "admin": "asoschi amallaridan tashqari konsolning barcha qismlari.",
+        "founder": "hamma narsa, jumladan FAITH kartasi va hamyoni, ekran yozuvi, ommaviy oʻchirish va ishga tushirish oldidan tozalash. Serverda email orqali yoki tozalashda belgilanadi, bu yerda berilmaydi.",
+        "super_admin": "butun konsol va jamoa; faqat asoschi qiladigan ishlar bundan mustasno: pul sozlamalari, ekran yozuvi, ommaviy oʻchirish, tozalash va bosh administrator tayinlash."
       },
       "invites": "Takliflar",
       "none": "Hali taklif yoʻq.",
@@ -1996,7 +2012,7 @@
       "removeBody": "{email} bu rollarni olmaydi. Allaqachon berilgan rollar Foydalanuvchilar sahifasida olib tashlanmaguncha qoladi.",
       "launchTitle": "Ishga tushirish",
       "resetTitle": "Ishga tushirish oldidan tozalash: barcha akkauntlarni oʻchirish",
-      "resetBody": "Ishga tushirishdan oldin barcha akkauntlar va ular bilan yaratilgan hamma narsa oʻchiriladi, sizniki ham. Avval butun bazaning shifrlangan zaxira nusxasi saqlanadi. Xodim rollari email boʻyicha eslab qolinadi: rolingizni qaytarish uchun oʻsha Google manzili bilan qayta kiring. Qolganlar noldan roʻyxatdan oʻtadi.",
+      "resetBody": "Ishga tushirishdan oldin barcha akkauntlar va ular bilan yaratilgan hamma narsa oʻchiriladi, sizniki ham. Avval butun bazaning shifrlangan zaxira nusxasi saqlanadi. Soʻng xodim huquqlari faqat pastda siz koʻrsatgan jamoaga qaytadi; qolganlar noldan roʻyxatdan oʻtadi.",
       "counts": {
         "users": "Akkauntlar",
         "orders": "Buyurtmalar",
@@ -2005,15 +2021,23 @@
         "communities": "Hamjamiyatlar",
         "organizations": "Tashkilotlar"
       },
-      "resetKept": "Email boʻyicha eslab qolinadigan rollar",
-      "resetKeptNone": "Saqlanadigan xodim akkauntlari yoʻq.",
+      "resetKept": "Hozirgi xodim rollari (pastda koʻrsatilmasa, oʻchadi)",
+      "resetKeptNone": "Hozir hech kimda xodim roli yoʻq.",
       "resetType": "Tasdiqlash uchun {phrase} deb yozing",
       "resetConfirm": "Tushunaman: barcha akkauntlar, jumladan meniki ham oʻchiriladi va buni bu yerda qaytarib boʻlmaydi.",
       "resetRun": "Barcha akkauntlarni oʻchirish",
       "resetFresh": "Soʻnggi 15 daqiqa ichida tizimga kirgan boʻlishingiz kerak.",
       "resetDone": "Tayyor. FAITH boʻsh holatdan boshlanadi.",
-      "resetDoneBody": "Zaxira nusxa {backup} nomi bilan saqlandi. Barcha seanslar yakunlandi. Rolingizni qaytarish uchun emailingiz bilan Google orqali qayta kiring.",
-      "resetSignIn": "Kirishga oʻtish"
+      "resetDoneBody": "Zaxira nusxa {backup} nomi bilan saqlandi. Barcha seanslar yakunlandi. Pastdagi har bir kishi oʻz manzili bilan Google orqali kirganda rolini oladi.",
+      "resetSignIn": "Kirishga oʻtish",
+      "rosterTitle": "Ishga tushirishdan keyingi jamoa",
+      "rosterBody": "Xodim huquqlari faqat shu odamlarga qaytadi: har biriga shu manzil bilan Google orqali kirganda. Boshqa barcha xodim rollari va takliflar oʻchadi.",
+      "founderEmail": "Asoschi va CEO",
+      "founderHint": "Oʻzingizning manzilingiz yoki serverda asoschi deb belgilangan manzil. Asoschi (CEO) va Bosh administrator rollarini oladi.",
+      "superAdmins": "Bosh administratorlar",
+      "superAdminsHint": "Har qatorga bitta manzil, {max} tagacha. Ular konsol va jamoani boshqaradi, lekin pul sozlamalari, ekran yozuvi va bu tozalash ularga yopiq.",
+      "teamBad": "Bu manzillarni tekshiring: {emails}",
+      "teamTooMany": "Koʻpi bilan {max} ta bosh administrator."
     },
     "pay": {
       "body": "FAITH ga karta yoki kripto orqali keladigan Pro va kurs toʻlovlari. Toʻlovchi chek yuboradi; pul tushgach tasdiqlang.",
@@ -2505,17 +2529,18 @@
     "closed": "Suhbat tugadi",
     "assistant": "FAITH yordamchisi · darhol javob beradi",
     "hide": "Chatni yashirish",
-    "greeting": "Salom! Men FAITH yordamchisiman. Toʻlovlar, Pro, kurslar, universitetlar yoki akkauntingiz haqida soʻrang. Istalgan payt odamni chaqirishingiz mumkin.",
+    "greeting": "Salom! Men FAITH yordamchisiman. Toʻlovlar, Pro, kurslar, universitetlar yoki akkauntingiz haqida soʻrang. Jonli xodim kerak boʻlsa, pastdagi «Operator bilan gaplashish» tugmasini bosing yoki «operator» deb yozing.",
     "agent": "FAITH jamoasi",
     "typing": "Yozmoqda…",
     "thanks": "Baho uchun rahmat!",
     "rate": "Qanday yordam berdik?",
     "stars": "5 dan {n}",
-    "handoff": "Odamni chaqirish",
+    "handoff": "Operator bilan gaplashish",
     "placeholder": "Savolingizni yozing…",
     "send": "Yuborish",
     "failed": "Xabar yuborilmadi. Qayta urinib koʻring.",
-    "end": "Suhbatni yakunlash"
+    "end": "Suhbatni yakunlash",
+    "queued": "Operator kutilmoqda…"
   },
   "campus": {
     "title": "Kampus",
@@ -3048,7 +3073,40 @@
       },
       "org": "Tashkilot kanali",
       "noOrg": "Oʻz kanalim",
-      "publish": "Eʼlon qilish"
+      "publish": "Eʼlon qilish",
+      "commentsOn": "Izohlarga ruxsat berish"
     }
+  },
+  "videoComments": {
+    "title": "Izohlar",
+    "placeholder": "Izoh qoldiring…",
+    "replyPlaceholder": "Javobingizni yozing…",
+    "send": "Yuborish",
+    "cancel": "Bekor qilish",
+    "hint": "Ctrl + Enter — yuborish",
+    "reply": "Javob berish",
+    "replies": "Javoblar ({n})",
+    "hideReplies": "Javoblarni yashirish",
+    "more": "Yana izohlar",
+    "moreReplies": "Yana javoblar",
+    "delete": "Oʻchirish",
+    "confirmDelete": "Oʻchirilsinmi?",
+    "confirmYes": "Ha, oʻchirish",
+    "confirmNo": "Yoʻq",
+    "pin": "Qadash",
+    "unpin": "Qadashni olib tashlash",
+    "pinned": "Muallif qadagan",
+    "pinnedDone": "Izoh tepaga qadaldi",
+    "unpinnedDone": "Izoh qadashdan olindi",
+    "uploader": "Muallif",
+    "empty": "Hali izoh yoʻq. Birinchi boʻlib fikringizni yozing.",
+    "signIn": "Izoh qoldirish uchun akkauntingizga kiring.",
+    "signInCta": "Kirish",
+    "off": "Muallif bu videoga izoh yozishni yopib qoʻygan.",
+    "deletedUser": "Oʻchirilgan foydalanuvchi",
+    "removed": "Izoh oʻchirildi",
+    "loading": "Izohlar yuklanmoqda…",
+    "failed": "Izohlarni yuklab boʻlmadi. Sahifani yangilang.",
+    "justNow": "hozirgina"
   }
 }

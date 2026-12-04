@@ -119,6 +119,7 @@ model User {
   orgPosts            OrgPost[]
   orgEntries          OrgPostEntry[]
   videos              Video[]
+  videoComments       VideoComment[]
   supportChats        SupportChat[]        @relation("SupportChatCustomer")
   supportChatsHandled SupportChat[]        @relation("SupportChatAgent")
   supportMessages     SupportChatMessage[]
@@ -2321,12 +2322,38 @@ model Video {
   visibility  VideoVisibility @default(PUBLIC)
   status      ContentStatus   @default(VISIBLE)
   views       Int             @default(0)
+  /// The uploader can close a video to new comments; the ones already there stay readable.
+  commentsOn  Boolean         @default(true)
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
+  comments    VideoComment[]
 
   @@index([visibility, status, createdAt])
   @@index([ownerId, createdAt])
   @@index([orgId, createdAt])
+}
+
+/// A comment under a video, or a reply to one (one level deep). Plain text, shown to whoever may
+/// watch the video. Its author or the uploader deletes it outright; a moderator marks it REMOVED.
+model VideoComment {
+  id        String         @id @default(cuid())
+  videoId   String
+  video     Video          @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  /// Set on a reply: the top-level comment it answers.
+  parentId  String?
+  parent    VideoComment?  @relation("VideoCommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   VideoComment[] @relation("VideoCommentReplies")
+  body      String
+  status    ContentStatus  @default(VISIBLE)
+  /// The uploader's pick, shown first. At most one per video.
+  pinnedAt  DateTime?
+  createdAt DateTime       @default(now())
+
+  @@index([videoId, parentId, createdAt])
+  @@index([parentId, createdAt])
+  @@index([authorId, createdAt])
 }
 
 // ---------------------------------------------------------------------------

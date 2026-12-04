@@ -1,5 +1,6 @@
 import { Controller, Get, HttpCode, Param, Post, Put, Query, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { FOUNDER_ROLE } from '@faith/config';
 import { cryptoWalletBody, receiptDecisionBody, transferAccountBody } from '@faith/validators';
 import type { Response } from 'express';
 import type { z } from 'zod';
@@ -25,10 +26,10 @@ export class AdminPaymentsController {
     return this.direct.transferAccount();
   }
 
-  /** Where every payment to FAITH goes: only a founder may change it, after a fresh sign-in. */
+  /** Where every payment to FAITH goes: only the founder may change it, after a fresh sign-in. */
   @Put('transfer-account') @RequireRecentAuth()
   save(@Auth() a: AuthContext, @ZBody(transferAccountBody) b: z.infer<typeof transferAccountBody>) {
-    if (!a.roles.includes('super_admin')) throw forbidden('SUPER_ADMIN_REQUIRED');
+    if (!a.roles.includes(FOUNDER_ROLE)) throw forbidden('FOUNDER_REQUIRED');
     return this.direct.saveTransferAccount(a.user.id, b);
   }
 
@@ -40,7 +41,7 @@ export class AdminPaymentsController {
   /** FAITH's TON wallet takes payments too, so it is guarded like the card. */
   @Put('crypto-wallet') @RequireRecentAuth()
   saveWallet(@Auth() a: AuthContext, @ZBody(cryptoWalletBody) b: z.infer<typeof cryptoWalletBody>) {
-    if (!a.roles.includes('super_admin')) throw forbidden('SUPER_ADMIN_REQUIRED');
+    if (!a.roles.includes(FOUNDER_ROLE)) throw forbidden('FOUNDER_REQUIRED');
     return this.direct.saveCryptoWallet(a.user.id, b);
   }
 

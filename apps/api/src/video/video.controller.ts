@@ -1,6 +1,6 @@
 import { Controller, Delete, Get, HttpCode, Param, Patch, Post, Req, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { pageQuery, videoBody, videoUpdateBody } from '@faith/validators';
+import { pageQuery, videoBody, videoCommentBody, videoCommentPinBody, videoUpdateBody } from '@faith/validators';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { Auth, AuthContext, OptionalAuth, Public, RequirePermission } from '../auth/context';
@@ -9,6 +9,7 @@ import { forbidden } from '../core/errors';
 import { RateLimit } from '../core/rate-limit';
 import { isPlayerRequest, pipeVideo } from '../core/video-stream';
 import { QEnum, QText, ZBody, ZQuery } from '../core/zod';
+import { VideoCommentsService } from './comments.service';
 import { VideoService } from './video.service';
 
 const moderateBody = z.object({ status: z.enum(['VISIBLE', 'HIDDEN', 'REMOVED']) });
@@ -16,7 +17,7 @@ const moderateBody = z.object({ status: z.enum(['VISIBLE', 'HIDDEN', 'REMOVED'])
 @ApiTags('video')
 @Controller()
 export class VideoController {
-  constructor(private readonly videos: VideoService, private readonly storage: StorageService) {}
+  constructor(private readonly videos: VideoService, private readonly comments: VideoCommentsService, private readonly storage: StorageService) {}
 
   @Public() @Get('videos')
   feed(@ZQuery(pageQuery) p: z.infer<typeof pageQuery>, @QText('q', 80) q?: string) {
@@ -49,6 +50,29 @@ export class VideoController {
   @Public() @Post('videos/:id/view') @HttpCode(200) @RateLimit(120, 3600)
   view(@Param('id') id: string, @OptionalAuth() a: AuthContext | undefined, @Req() req: Request) {
     return this.videos.view(id, a?.user.id ?? `ip:${req.ip ?? 'unknown'}`);
+  }
+
+  // --- Comments ------------------------------------------------------------------------------
+
+  /** A page of comments, or with `parent` a page of that comment's replies. */
+  @Public() @Get('videos/:id/comments')
+  commentList(@Param('id') id: string, @OptionalAuth() a: AuthContext | undefined, @QText('cursor', 40) cursor?: string, @QText('parent', 40) parent?: string) {
+    return this.comments.list(id, a, { cursor, parent });
+  }
+
+  @Post('videos/:id/comments') @RateLimit(120, 600)
+  comment(@Auth() a: AuthContext, @Param('id') id: string, @ZBody(videoCommentBody) b: z.infer<typeof videoCommentBody>) {
+    return this.comments.create(id, a, b);
+  }
+
+  @Delete('videos/:id/comments/:commentId')
+  uncomment(@Auth() a: AuthContext, @Param('id') id: string, @Param('commentId') commentId: string) {
+    return this.comments.remove(id, commentId, a);
+  }
+
+  @Post('videos/:id/comments/:commentId/pin') @HttpCode(200)
+  pin(@Auth() a: AuthContext, @Param('id') id: string, @Param('commentId') commentId: string, @ZBody(videoCommentPinBody) b: z.infer<typeof videoCommentPinBody>) {
+    return this.comments.pin(id, commentId, a, b.pinned);
   }
 
   @Patch('videos/:id')

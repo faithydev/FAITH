@@ -65,7 +65,7 @@ export type Workspace = (typeof WORKSPACES)[number];
 export const ROLE_KEYS = [
   'customer', 'job_seeker', 'freelancer', 'seller', 'creator', 'developer', 'brand',
   'business_owner', 'university', 'educator', 'student',
-  'moderator', 'finance', 'support', 'dispatcher', 'super_support', 'admin', 'super_admin',
+  'moderator', 'finance', 'support', 'dispatcher', 'super_support', 'admin', 'super_admin', 'founder',
 ] as const;
 export type RoleKey = (typeof ROLE_KEYS)[number];
 
@@ -99,15 +99,28 @@ export const ROLE_WORKSPACES: Partial<Record<RoleKey, Workspace[]>> = {
   super_support: ['admin'],
   admin: ['admin'],
   super_admin: ['admin'],
+  founder: ['admin'],
 };
 
 /** Roles a person may grant to themselves. Everything else requires an administrator. */
 export const SELF_ASSIGNABLE_ROLES: readonly RoleKey[] = [
   'customer', 'job_seeker', 'freelancer', 'seller', 'creator', 'developer', 'brand', 'business_owner',
 ];
-export const STAFF_ROLES: readonly RoleKey[] = ['moderator', 'finance', 'support', 'dispatcher', 'super_support', 'admin', 'super_admin'];
-/** Staff roles a founder may promise to an email address before its owner signs up. */
-export const INVITABLE_ROLES: readonly RoleKey[] = ['super_support', 'dispatcher', 'support', 'moderator', 'finance', 'admin'];
+export const STAFF_ROLES: readonly RoleKey[] = ['moderator', 'finance', 'support', 'dispatcher', 'super_support', 'admin', 'super_admin', 'founder'];
+/**
+ * Staff roles that may be promised to an email address before its owner signs up. Only the
+ * founder promises super_admin; nobody promises founder (FOUNDER_EMAILS and the launch reset's
+ * team list name the founder).
+ */
+export const INVITABLE_ROLES: readonly RoleKey[] = ['super_admin', 'super_support', 'dispatcher', 'support', 'moderator', 'finance', 'admin'];
+/**
+ * The founder and CEO: everything a super admin does, plus what only the owner of FAITH may do:
+ * capture the screen, change where FAITH's money goes (its card and its crypto wallet), remove
+ * every other account, run the launch reset, and name or remove super admins.
+ */
+export const FOUNDER_ROLE = 'founder' satisfies RoleKey;
+/** Permissions only the founder holds. Everything else under `admin.` a super admin has too. */
+export const FOUNDER_ONLY_PERMISSIONS = ['admin.launch.reset'] as const;
 
 /**
  * Roles that come with a verified organization rather than with Pro: the university's own
@@ -195,7 +208,8 @@ export const ROLE_PERMISSIONS: Record<RoleKey, readonly Permission[]> = {
   /** Support lead: every support tool, plus document checks and confirming transfers to FAITH. */
   super_support: [...STAFF_BASE, 'admin.users.read', 'admin.support', 'admin.support.chat', 'admin.support.dispatch', 'admin.verification.review', 'admin.payments.confirm', 'admin.finance.read', 'admin.marketplace.moderate', 'admin.audit.read'],
   admin: [...STAFF_BASE, 'admin.users.read', 'admin.users.write', 'admin.marketplace.moderate', 'admin.rewards.moderate', 'admin.jobs.moderate', 'admin.apps.review', 'admin.ads.moderate', 'admin.verification.review', 'admin.finance.read', 'admin.settings.write', 'admin.flags.write', 'admin.audit.read', 'admin.support', 'admin.support.chat', 'admin.support.dispatch', 'admin.payments.confirm'],
-  super_admin: [...PERMISSIONS.filter((p) => p.startsWith('admin.'))],
+  super_admin: PERMISSIONS.filter((p) => p.startsWith('admin.') && !(FOUNDER_ONLY_PERMISSIONS as readonly string[]).includes(p)),
+  founder: PERMISSIONS.filter((p) => p.startsWith('admin.')),
 };
 
 // ---------------------------------------------------------------------------

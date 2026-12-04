@@ -5,7 +5,7 @@
  * been proven by Google or Apple, so typing someone's address into a sign-up form gives nothing.
  */
 import { Injectable } from '@nestjs/common';
-import { BADGE_KINDS, STAFF_ROLES } from '@faith/config';
+import { BADGE_KINDS, FOUNDER_ROLE, STAFF_ROLES } from '@faith/config';
 import type { PrismaClient } from '@faith/database';
 import { env } from '../core/env';
 import { notFound } from '../core/errors';
@@ -16,23 +16,59 @@ import { PrismaService } from '../core/prisma.service';
 /** The badge a sample account shows: its most visible role first. */
 const PRIORITY: readonly (typeof BADGE_KINDS)[number][] = ['seller', 'creator', 'brand', 'developer', 'freelancer', 'job_seeker', 'customer'];
 
-const founderEmails = () => (env.FOUNDER_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+export const founderEmails = () => (env.FOUNDER_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
 
-/** Makes a provider-verified founder a super admin with the gold badge. Safe to call often. */
-export async function applyFounder(db: PrismaClient, userId: string): Promise<boolean> {
-  const emails = founderEmails();
-  if (!emails.length) return false;
-  const user = await db.user.findUnique({ where: { id: userId }, select: { email: true, _count: { select: { accounts: true } } } });
-  if (!user || !emails.includes(user.email.toLowerCase()) || user._count.accounts === 0) return false;
-  const role = await db.role.findUniqueOrThrow({ where: { key: 'super_admin' } });
-  await db.userRole.upsert({ where: { userId_roleId: { userId, roleId: role.id } }, update: {}, create: { userId, roleId: role.id } });
+/**
+ * The founder's rights: the founder role, the super admin role with it, and the gold badge. The
+ * roles are created if the reference data has not run yet (it adds their permissions moments later).
+ */
+export async function grantFounder(db: PrismaClient, userId: string) {
+  for (const key of [FOUNDER_ROLE, 'super_admin']) {
+    const role = await db.role.upsert({ where: { key }, update: {}, create: { key, isStaff: true } });
+    await db.userRole.upsert({ where: { userId_roleId: { userId, roleId: role.id } }, update: {}, create: { userId, roleId: role.id } });
+  }
   const now = new Date();
   await db.verifiedBadge.upsert({
     where: { userId },
     update: { kind: 'founder', status: 'VERIFIED', verifiedAt: now, grantAt: now },
     create: { userId, kind: 'founder', status: 'VERIFIED', verifiedAt: now, grantAt: now },
   });
+}
+
+/** Makes a provider-verified address named in FOUNDER_EMAILS the founder. Safe to call often. */
+export async function applyFounder(db: PrismaClient, userId: string): Promise<boolean> {
+  const emails = founderEmails();
+  if (!emails.length) return false;
+  const user = await db.user.findUnique({ where: { id: userId }, select: { email: true, status: true, _count: { select: { accounts: true } } } });
+  if (!user || user.status !== 'ACTIVE' || !emails.includes(user.email.toLowerCase()) || user._count.accounts === 0) return false;
+  await grantFounder(db, userId);
   return true;
+}
+
+/** Set once the founder role has been handed to whoever ran FAITH before it existed. */
+const FOUNDER_UPGRADE = 'platform.founderRoleSince';
+
+/**
+ * Once, when this version first starts: before the founder role existed, the founder was the
+ * super admin. If FOUNDER_EMAILS did not name anyone who has signed in, and exactly one real
+ * person is a super admin, that person becomes the founder, so nobody is locked out of the
+ * founder's tools. Never again afterwards: a later super admin never becomes founder this way.
+ */
+async function upgradeFounder(db: PrismaClient, audit: AuditService) {
+  if (await db.platformSetting.findUnique({ where: { key: FOUNDER_UPGRADE } })) return;
+  const founders = await db.userRole.count({ where: { role: { key: FOUNDER_ROLE }, user: { status: 'ACTIVE' } } });
+  if (!founders) {
+    const supers = await db.user.findMany({
+      where: { status: 'ACTIVE', email: { not: { endsWith: '@faith.dev' } }, roles: { some: { role: { key: 'super_admin' } } } },
+      select: { id: true }, take: 2,
+    });
+    if (supers.length === 1) {
+      await grantFounder(db, supers[0]!.id);
+      await audit.record({ actor: { id: supers[0]!.id }, action: 'founder.upgraded', resourceType: 'User', resourceId: supers[0]!.id });
+      logger.warn({ userId: supers[0]!.id }, 'the only super admin became the founder');
+    }
+  }
+  await db.platformSetting.create({ data: { key: FOUNDER_UPGRADE, value: new Date().toISOString() } });
 }
 
 @Injectable()
@@ -78,6 +114,7 @@ export class BadgesService {
       const founders = await db.user.findMany({ where: { email: { in: emails, mode: 'insensitive' } }, select: { id: true } });
       for (const f of founders) await applyFounder(db, f.id);
     }
+    await upgradeFounder(db, this.audit).catch((err: Error) => logger.warn({ err: err.message }, 'founder upgrade failed'));
     if (!env.PUBLIC_DEMO) return;
     const sample = { email: { endsWith: '@faith.dev' } };
     const { count } = await db.userRole.deleteMany({ where: { user: sample, role: { key: { in: [...STAFF_ROLES] } } } });

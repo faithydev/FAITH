@@ -207,7 +207,7 @@
     "QUIZ_CHANGED": "The teacher changed the test. Reload the page and answer again.",
     "QUIZ_NOT_FOUND": "This lesson has no test.",
     "QUIZ_REQUIRED": "Pass the lesson's test to complete it.",
-    "SUPER_ADMIN_REQUIRED": "Only a founder can do this.",
+    "SUPER_ADMIN_REQUIRED": "Only the founder or a super administrator can do this.",
     "TRANSFER_NOT_CONFIGURED": "Payment to FAITH is not set up yet. Try again later or write to support.",
     "VERIFICATION_REQUIRED": "Verify your identity before withdrawing money.",
     "VERIFIED_FIELDS_LOCKED": "The name and legal details of a verified organization are fixed. Write to support to change them.",
@@ -219,7 +219,18 @@
     "OAUTH_EMAIL_UNVERIFIED": "This account's email address is not confirmed by the provider.",
     "OAUTH_FAILED": "Signing in with this provider failed. Try again.",
     "INVALID_OAUTH_STATE": "The sign-in link expired. Start again.",
-    "CRYPTO_UNAVAILABLE": "Crypto payment is not available right now. Reload the page or pay by card."
+    "CRYPTO_UNAVAILABLE": "Crypto payment is not available right now. Reload the page or pay by card.",
+    "COMMENTS_OFF": "Comments are turned off for this video.",
+    "COMMENT_NOT_FOUND": "That comment was not found or has been deleted.",
+    "COMMENT_TOO_FAST": "Too many comments in a row. Wait a little and try again.",
+    "VIDEO_NOT_VISIBLE": "This video is hidden right now, so it cannot take comments.",
+    "VIDEO_OWNER_ONLY": "Only the video's author can do this.",
+    "REPLY_NOT_PINNABLE": "Only a comment can be pinned, not a reply.",
+    "FOUNDER_REQUIRED": "Only the founder can do this.",
+    "FOUNDER_PROTECTED": "The founder's account can't be changed here.",
+    "FOUNDER_ROLE_LOCKED": "The founder role is never given or taken here.",
+    "FOUNDER_EMAIL_UNKNOWN": "The founder's address must be your own, or one the server names as founder (FOUNDER_EMAILS).",
+    "SET_ON_PAYMENTS_PAGE": "Change this on the Payments page."
   },
   "status": {
     "DRAFT": "Draft",
@@ -1070,7 +1081,8 @@
       "educator": "Teacher",
       "student": "Student",
       "dispatcher": "Online dispatcher",
-      "super_support": "Super Support"
+      "super_support": "Super Support",
+      "founder": "Founder (CEO)"
     },
     "features": {
       "analytics_advanced": "Advanced analytics",
@@ -1221,7 +1233,9 @@
         "verification_submitted": "Documents to review: {name}",
         "verification_approved": "Verification approved: {name}",
         "verification_rejected": "Verification not approved: {note}",
-        "video_moderated": "Your video was taken down: {title}"
+        "video_moderated": "Your video was taken down: {title}",
+        "video_comment": "{name} commented on your video “{title}”",
+        "video_reply": "{name} replied to your comment on “{title}”"
       }
     },
     "settings": {
@@ -1984,7 +1998,9 @@
         "support": "answers chats and tickets.",
         "moderator": "reviews content, apps and documents.",
         "finance": "payouts, card payments and the ledger.",
-        "admin": "every part of the console except founder actions."
+        "admin": "every part of the console except founder actions.",
+        "founder": "everything, including FAITH's card and wallet, screen capture, bulk removal and the launch reset. Named by email on the server or by the launch reset, never given here.",
+        "super_admin": "the whole console and the team, except what only the founder does: money settings, screen capture, bulk removal, the launch reset and naming super administrators."
       },
       "invites": "Invitations",
       "none": "No invitations yet.",
@@ -1996,7 +2012,7 @@
       "removeBody": "{email} will not get these roles. Roles already given stay until removed on the Users page.",
       "launchTitle": "Launch",
       "resetTitle": "Launch reset: remove every account",
-      "resetBody": "Before launch, every account and everything made with them is removed, yours included. An encrypted backup of the whole database is saved first. Staff roles are kept by email: sign in again with the same Google address to get yours back. Everyone else registers from zero.",
+      "resetBody": "Before launch, every account and everything made with them is removed, yours included. An encrypted backup of the whole database is saved first. Then only the team you name below gets staff rights back; everyone else registers from zero.",
       "counts": {
         "users": "Accounts",
         "orders": "Orders",
@@ -2005,15 +2021,23 @@
         "communities": "Communities",
         "organizations": "Organizations"
       },
-      "resetKept": "Roles kept by email",
-      "resetKeptNone": "No staff accounts to keep.",
+      "resetKept": "Staff roles now (they go unless named below)",
+      "resetKeptNone": "Nobody holds a staff role now.",
       "resetType": "Type {phrase} to confirm",
       "resetConfirm": "I understand that every account, mine included, is removed, and this cannot be undone here.",
       "resetRun": "Remove every account",
       "resetFresh": "Needs a sign-in from the last 15 minutes.",
       "resetDone": "Done. FAITH starts empty.",
-      "resetDoneBody": "Backup saved as {backup}. Every session has ended. Sign in again with Google using your email to get your role back.",
-      "resetSignIn": "Go to sign in"
+      "resetDoneBody": "Backup saved as {backup}. Every session has ended. Each person below gets their role when they sign in with their address through Google.",
+      "resetSignIn": "Go to sign in",
+      "rosterTitle": "The team after launch",
+      "rosterBody": "Only these people get staff rights back, each when they sign in with this address through Google. Every other staff role and invitation goes.",
+      "founderEmail": "Founder and CEO",
+      "founderHint": "Your own address, or one the server names as founder. Gets the Founder (CEO) and Super administrator roles.",
+      "superAdmins": "Super administrators",
+      "superAdminsHint": "One address per line, up to {max}. They run the console and the team, but not money settings, screen capture or this reset.",
+      "teamBad": "Check these addresses: {emails}",
+      "teamTooMany": "At most {max} super administrators."
     },
     "pay": {
       "body": "Pro and course payments that come to FAITH by card or crypto. The payer sends a receipt; confirm it once the money arrives.",
@@ -2505,17 +2529,18 @@
     "closed": "Chat ended",
     "assistant": "FAITH assistant · answers at once",
     "hide": "Hide chat",
-    "greeting": "Hello! I am the FAITH assistant. Ask about payments, Pro, courses, universities or your account. You can call a person at any time.",
+    "greeting": "Hello! I am the FAITH assistant. Ask about payments, Pro, courses, universities or your account. If you need someone from the team, press “Talk to a person” below or type “operator”.",
     "agent": "FAITH team",
     "typing": "Writing…",
     "thanks": "Thank you for the rating!",
     "rate": "How did we do?",
     "stars": "{n} of 5",
-    "handoff": "Call a person",
+    "handoff": "Talk to a person",
     "placeholder": "Write your question…",
     "send": "Send",
     "failed": "The message did not go through. Try again.",
-    "end": "End chat"
+    "end": "End chat",
+    "queued": "Waiting for a person…"
   },
   "campus": {
     "title": "Campus",
@@ -3048,7 +3073,40 @@
       },
       "org": "Organization channel",
       "noOrg": "My own channel",
-      "publish": "Publish"
+      "publish": "Publish",
+      "commentsOn": "Allow comments"
     }
+  },
+  "videoComments": {
+    "title": "Comments",
+    "placeholder": "Add a comment…",
+    "replyPlaceholder": "Write a reply…",
+    "send": "Post",
+    "cancel": "Cancel",
+    "hint": "Ctrl + Enter to post",
+    "reply": "Reply",
+    "replies": "Replies ({n})",
+    "hideReplies": "Hide replies",
+    "more": "More comments",
+    "moreReplies": "More replies",
+    "delete": "Delete",
+    "confirmDelete": "Delete it?",
+    "confirmYes": "Yes, delete",
+    "confirmNo": "No",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "pinned": "Pinned by the author",
+    "pinnedDone": "Comment pinned",
+    "unpinnedDone": "Comment unpinned",
+    "uploader": "Author",
+    "empty": "No comments yet. Be the first to share your thoughts.",
+    "signIn": "Sign in to leave a comment.",
+    "signInCta": "Sign in",
+    "off": "The author has turned off comments for this video.",
+    "deletedUser": "Deleted user",
+    "removed": "Comment deleted",
+    "loading": "Loading comments…",
+    "failed": "Comments could not be loaded. Reload the page.",
+    "justNow": "just now"
   }
 }

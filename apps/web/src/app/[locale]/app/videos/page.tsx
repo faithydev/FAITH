@@ -6,7 +6,7 @@ import { api } from '@/lib/api';
 import { ORG_EDITORS, type MyOrg, type VideoCard } from '@/lib/campus';
 import { pageContext } from '@/lib/page';
 
-type Mine = VideoCard & { visibility: string; status: string; description: string; orgId: string | null; org: { name: string; slug: string } | null };
+type Mine = VideoCard & { visibility: string; status: string; description: string; orgId: string | null; commentsOn: boolean; org: { name: string; slug: string } | null };
 
 export async function generateMetadata() {
   const { t } = await pageContext();
@@ -44,6 +44,7 @@ export default async function MyVideos() {
                         name: 'visibility', label: t('campus.videos.visibility'), type: 'select', required: true, defaultValue: v.visibility,
                         options: ['PUBLIC', 'UNLISTED', ...(v.orgId ? ['MEMBERS'] : [])].map((x) => ({ value: x, label: t(`campus.videos.vis.${x}`) })),
                       },
+                      { name: 'commentsOn', label: t('campus.videos.commentsOn'), type: 'checkbox', defaultValue: v.commentsOn },
                     ]}
                   />
                   <ActionButton

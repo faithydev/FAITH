@@ -82,17 +82,17 @@ export class AdminController {
 
   @Post('users/:id/status') @HttpCode(200) @RequirePermission('admin.users.write')
   userStatus(@Auth() a: AuthContext, @Param('id') id: string, @ZBody(userStatusBody) b: z.infer<typeof userStatusBody>) {
-    return this.admin.setUserStatus(a.user.id, id, b.status, b.reason);
+    return this.admin.setUserStatus({ id: a.user.id, roles: a.roles }, id, b.status, b.reason);
   }
 
   @Post('users/:id/roles/grant') @HttpCode(200) @RequirePermission('admin.roles.write') @RequireRecentAuth()
   grant(@Auth() a: AuthContext, @Param('id') id: string, @ZBody(roleGrantBody) b: z.infer<typeof roleGrantBody>) {
-    return this.admin.setRole(a.user.id, id, b.role, true);
+    return this.admin.setRole({ id: a.user.id, roles: a.roles }, id, b.role, true);
   }
 
   @Post('users/:id/roles/revoke') @HttpCode(200) @RequirePermission('admin.roles.write') @RequireRecentAuth()
   revoke(@Auth() a: AuthContext, @Param('id') id: string, @ZBody(roleGrantBody) b: z.infer<typeof roleGrantBody>) {
-    return this.admin.setRole(a.user.id, id, b.role, false);
+    return this.admin.setRole({ id: a.user.id, roles: a.roles }, id, b.role, false);
   }
 
   @Get('roles') @RequirePermission('admin.users.read')

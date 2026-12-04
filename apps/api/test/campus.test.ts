@@ -190,4 +190,53 @@ describe('campus', () => {
     await visitor.post(`/v1/support/chats/${chat.id}/rating`).set('x-support-secret', secret).send({ rating: 5 }).expect(200);
     expect((await t.db.supportChat.findUniqueOrThrow({ where: { id: chat.id } })).rating).toBe(5);
   });
+
+  it('reaches a person from the first moment: by the button before any question, or by asking in words', async () => {
+    type View = { id: string; status: string; messages: { author: string; body: string }[] };
+    const agent = await t.signUp([], { displayName: 'Dilnoza' });
+    await t.makeStaff(agent.id, 'support');
+    const told = (chatId: string) => t.db.notification.count({ where: { userId: agent.id, kind: 'support.waiting', href: `/admin/support/chats?chat=${chatId}` } });
+
+    // The button before any question: the chat starts empty, its greeting names the button, then it queues.
+    const first = 'guest-secret-button-0123456789abcd';
+    const visitor = request.agent(t.app.getHttpServer());
+    const started = (await visitor.post('/v1/support/chats').set('x-support-secret', first).send({ locale: 'ru' }).expect(200)).body as View;
+    expect(started.status).toBe('BOT');
+    expect(started.messages[0]!.body).toContain('«Связаться с оператором»');
+    const queued = (await visitor.post(`/v1/support/chats/${started.id}/handoff`).set('x-support-secret', first).send({}).expect(200)).body as View;
+    expect(queued.status).toBe('WAITING');
+    expect(queued.messages.at(-1)?.author).toBe('SYSTEM');
+    // Pressing it again changes nothing and tells the team once.
+    await visitor.post(`/v1/support/chats/${started.id}/handoff`).set('x-support-secret', first).send({}).expect(200);
+    expect(await t.db.supportChatMessage.count({ where: { chatId: started.id, author: 'SYSTEM' } })).toBe(1);
+    expect(await told(started.id)).toBe(1);
+
+    // In words: "operator kerak" queues the chat at once, with no "I could not find an answer" first.
+    const second = 'guest-secret-words-0123456789abcdef';
+    const asked = (await request(t.app.getHttpServer()).post('/v1/support/chats').set('x-support-secret', second).send({ message: 'Salom, operator kerak', locale: 'uz' }).expect(200)).body as View;
+    expect(asked.status).toBe('WAITING');
+    expect(asked.messages.map((m) => m.author)).toEqual(['BOT', 'USER', 'SYSTEM']);
+    expect(asked.messages[0]!.body).toContain('«Operator bilan gaplashish»');
+    expect(await told(asked.id)).toBe(1);
+    const queue = (await agent.agent.get('/v1/admin/support/chats').expect(200)).body as { id: string; status: string }[];
+    expect(queue.filter((c) => [started.id, asked.id].includes(c.id)).map((c) => c.status)).toEqual(['WAITING', 'WAITING']);
+
+    // A signed-in member asking in Russian, mid-conversation, is queued the same way.
+    const member = await t.signUp([], { displayName: 'Oleg' });
+    const chat = (await member.agent.post('/v1/support/chats').send({ locale: 'ru' }).expect(200)).body as View;
+    await member.agent.post(`/v1/support/chats/${chat.id}/messages`).send({ body: 'Позовите, пожалуйста, оператора' }).expect(200);
+    expect((await member.agent.get(`/v1/support/chats/${chat.id}`).expect(200)).body.status).toBe('WAITING');
+
+    // A question that only mentions staff stays with the assistant, which answers it.
+    const third = 'guest-secret-staff-0123456789abcdef';
+    const plain = (await request(t.app.getHttpServer()).post('/v1/support/chats').set('x-support-secret', third).send({ message: 'Xodimlar chekni qachon tasdiqlaydi?', locale: 'uz' }).expect(200)).body as View;
+    expect(plain.status).toBe('BOT');
+    let view = plain;
+    for (let i = 0; i < 200 && view.messages.filter((m) => m.author === 'BOT').length < 2; i++) {
+      await new Promise((r) => setTimeout(r, 50));
+      view = (await request(t.app.getHttpServer()).get(`/v1/support/chats/${plain.id}`).set('x-support-secret', third).expect(200)).body as View;
+    }
+    expect(view.messages.filter((m) => m.author === 'BOT').length).toBe(2);
+    expect(view.status).toBe('BOT');
+  });
 });

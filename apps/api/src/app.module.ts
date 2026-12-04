@@ -66,6 +66,7 @@ import { RewardsController } from './rewards/rewards.controller';
 import { RewardsService } from './rewards/rewards.service';
 import { AdminSupportController, SupportController } from './support/support.controller';
 import { SupportService } from './support/support.service';
+import { VideoCommentsService } from './video/comments.service';
 import { VideoController } from './video/video.controller';
 import { VideoService } from './video/video.service';
 import { WorkController } from './work/work.controller';
@@ -114,7 +115,7 @@ export class CreatorModule {}
 export class CampusModule {}
 
 /** Videos anyone can watch: uploads, the feed, members-only videos of an organization. */
-@Module({ controllers: [VideoController], providers: [VideoService] })
+@Module({ controllers: [VideoController], providers: [VideoService, VideoCommentsService] })
 export class VideoModule {}
 
 /** The support chat: the assistant first, then a person from the team. */

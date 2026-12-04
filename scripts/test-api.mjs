@@ -71,6 +71,14 @@ try {
   status = run.status ?? 1;
 } finally {
   if (pg) await pg.stop().catch(() => {});
-  if (dir) rmSync(dir, { recursive: true, force: true });
+  // On Windows the stopped server can hold its files a moment longer. A leftover temporary folder
+  // must not turn a passing run into a failing one.
+  if (dir) {
+    try {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+    } catch (err) {
+      console.warn(`Could not remove ${dir}: ${err.code ?? err.message}`);
+    }
+  }
 }
 process.exit(status);

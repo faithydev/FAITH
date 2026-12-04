@@ -19,7 +19,7 @@ afterAll(() => t.stop());
 
 type Person = Awaited<ReturnType<TestApp['signUp']>>;
 
-async function staff(role: 'moderator' | 'finance' | 'admin' | 'super_admin') {
+async function staff(role: 'moderator' | 'finance' | 'admin' | 'super_admin' | 'founder') {
   const u = await t.signUp();
   await t.makeStaff(u.id, role);
   return u;
@@ -661,6 +661,34 @@ describe('administration', () => {
     await u.agent.get('/v1/admin/users').expect(200);
   });
 
+  it('keeps the founder above everyone: only the founder makes super admins, and nobody touches the founder', async () => {
+    const root = await staff('super_admin');
+    const other = await staff('super_admin');
+    const founder = await staff('founder');
+    const u = await t.signUp();
+    const code = async (r: { body: { error: { code: string } } }) => r.body.error.code;
+
+    // The founder role is never given or taken in the console, not even by the founder.
+    expect(await code(await root.agent.post(`/v1/admin/users/${u.id}/roles/grant`).send({ role: 'founder' }).expect(403))).toBe('FOUNDER_ROLE_LOCKED');
+    expect(await code(await founder.agent.post(`/v1/admin/users/${u.id}/roles/grant`).send({ role: 'founder' }).expect(403))).toBe('FOUNDER_ROLE_LOCKED');
+    // A super admin neither makes nor unmakes super admins, nor locks one out.
+    expect(await code(await root.agent.post(`/v1/admin/users/${u.id}/roles/grant`).send({ role: 'super_admin' }).expect(403))).toBe('FOUNDER_REQUIRED');
+    expect(await code(await root.agent.post(`/v1/admin/users/${other.id}/roles/revoke`).send({ role: 'super_admin' }).expect(403))).toBe('FOUNDER_REQUIRED');
+    expect(await code(await root.agent.post(`/v1/admin/users/${other.id}/status`).send({ status: 'SUSPENDED', reason: 'Takeover attempt', confirm: true }).expect(403))).toBe('FOUNDER_REQUIRED');
+    // Nobody demotes or suspends the founder.
+    expect(await code(await root.agent.post(`/v1/admin/users/${founder.id}/roles/revoke`).send({ role: 'super_admin' }).expect(403))).toBe('FOUNDER_PROTECTED');
+    expect(await code(await root.agent.post(`/v1/admin/users/${founder.id}/status`).send({ status: 'SUSPENDED', reason: 'Takeover attempt', confirm: true }).expect(403))).toBe('FOUNDER_PROTECTED');
+    // The founder does both.
+    await founder.agent.post(`/v1/admin/users/${u.id}/roles/grant`).send({ role: 'super_admin' }).expect(200);
+    await founder.agent.post(`/v1/admin/users/${u.id}/roles/revoke`).send({ role: 'super_admin' }).expect(200);
+    await founder.agent.post(`/v1/admin/users/${other.id}/status`).send({ status: 'SUSPENDED', reason: 'Left the team', confirm: true }).expect(200);
+    // A super admin keeps every other admin permission, but not the launch reset.
+    const perms = (await root.agent.get('/v1/me').expect(200)).body.permissions as string[];
+    expect(perms).toContain('admin.roles.write');
+    expect(perms).not.toContain('admin.launch.reset');
+    expect((await founder.agent.get('/v1/me').expect(200)).body.permissions).toContain('admin.launch.reset');
+  });
+
   it('protects the commission rate: admins cannot move it, and rate changes apply to new orders only', async () => {
     const admin = await staff('admin');
     const root = await staff('super_admin');
@@ -999,15 +1027,17 @@ describe('fresh sign-in for dangerous actions', () => {
 
 // Last on purpose: it removes every account the earlier tests created.
 describe('account removal', () => {
-  it('lets only a super admin remove all other accounts, keeping the listed ones', async () => {
+  it('lets only the founder remove all other accounts, keeping the listed ones', async () => {
     const seller = await t.signUp(['sell']);
     const { product } = await createStoreWithProduct(t, seller);
     const keeper = await t.signUp([], { displayName: 'Keeper Person' });
     const admin = await staff('admin');
-    const root = await staff('super_admin');
+    const superAdmin = await staff('super_admin');
+    const root = await staff('founder');
 
-    // An ordinary admin may not, and a typo in the list stops everything.
+    // An admin or a super admin may not, and a typo in the list stops everything.
     await admin.agent.post('/v1/admin/users/removal').send({ keepEmails: [keeper.email], confirm: 'REMOVE' }).expect(403);
+    expect((await superAdmin.agent.post('/v1/admin/users/removal').send({ keepEmails: [keeper.email], confirm: 'REMOVE' }).expect(403)).body.error.code).toBe('FOUNDER_REQUIRED');
     await root.agent.post('/v1/admin/users/removal').send({ keepEmails: [keeper.email] }).expect(422);
     const typo = await root.agent.post('/v1/admin/users/removal').send({ keepEmails: [keeper.email, 'nobody@nowhere.test'], confirm: 'REMOVE' }).expect(400);
     expect(typo.body.error.code).toBe('KEEP_EMAIL_NOT_FOUND');

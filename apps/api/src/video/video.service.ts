@@ -77,11 +77,11 @@ export class VideoService {
   }
 
   mine(userId: string) {
-    return this.prisma.db.video.findMany({ where: { ownerId: userId, status: { not: 'REMOVED' } }, orderBy: { createdAt: 'desc' }, take: 200, select: { ...card, status: true, description: true, orgId: true } });
+    return this.prisma.db.video.findMany({ where: { ownerId: userId, status: { not: 'REMOVED' } }, orderBy: { createdAt: 'desc' }, take: 200, select: { ...card, status: true, description: true, orgId: true, commentsOn: true } });
   }
 
   /** Who may watch: the uploader always; members-only videos their organization; the rest by visibility. */
-  private async watchable(id: string, viewerId?: string) {
+  async watchable(id: string, viewerId?: string) {
     const v = await this.prisma.db.video.findUnique({ where: { id } });
     if (!v) throw notFound('VIDEO_NOT_FOUND');
     if (v.ownerId === viewerId) return v;
@@ -96,7 +96,7 @@ export class VideoService {
 
   async get(id: string, viewerId?: string) {
     const v = await this.watchable(id, viewerId);
-    const full = await this.prisma.db.video.findUniqueOrThrow({ where: { id: v.id }, select: { ...card, description: true, status: true, ownerId: true } });
+    const full = await this.prisma.db.video.findUniqueOrThrow({ where: { id: v.id }, select: { ...card, description: true, status: true, ownerId: true, commentsOn: true } });
     // More from the same channel: the organization's when there is one, else the person's.
     const more = await this.prisma.db.video.findMany({
       where: { id: { not: v.id }, status: 'VISIBLE', visibility: 'PUBLIC', ...(v.orgId ? { orgId: v.orgId } : { ownerId: v.ownerId }) },

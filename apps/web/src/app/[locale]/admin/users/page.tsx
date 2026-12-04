@@ -22,6 +22,10 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
   ]);
   const canWrite = me.permissions.includes('admin.users.write');
   const canRoles = me.permissions.includes('admin.roles.write');
+  // Only the founder makes super admins; nobody changes the founder, and only the founder changes a super admin.
+  const founder = me.roles.includes('founder');
+  const grantable = founder ? ['super_admin', ...STAFF] : STAFF;
+  const untouchable = (u: UserRow) => u.roles.some((r) => r.role.key === 'founder' || (!founder && r.role.key === 'super_admin'));
   return (
     <>
       <PageHeader title={t('admin.nav.users')} actions={<ExportLink file="users.csv">{t('admin.exportUsers')}</ExportLink>} />
@@ -77,12 +81,12 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
           { header: t('app.orders.date'), cell: (u) => d(u.createdAt) },
           {
             header: '', align: 'end',
-            cell: (u) => u.id !== me.id && (
+            cell: (u) => u.id !== me.id && !untouchable(u) && (
               <span className="flex justify-end gap-1.5">
                 {canRoles && (
                   <FormDialog
                     trigger={t('admin.grantRole')} title={t('admin.grantRole')} triggerVariant="secondary" endpoint={`/admin/users/${u.id}/roles/grant`} submitLabel={t('admin.grantRole')} success={t('common.saved')}
-                    fields={[{ name: 'role', label: t('app.settings.roles'), type: 'select', required: true, defaultValue: 'moderator', options: STAFF.map((r) => ({ value: r, label: t(`app.roles.${r}`) })) }]}
+                    fields={[{ name: 'role', label: t('app.settings.roles'), type: 'select', required: true, defaultValue: 'moderator', options: grantable.map((r) => ({ value: r, label: t(`app.roles.${r}`) })) }]}
                   />
                 )}
                 {canWrite && u.contentBlockedUntil && new Date(u.contentBlockedUntil) > new Date() && (
@@ -101,7 +105,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
         ]}
       />
       <Pagination page={users.page} pages={users.pages} hrefFor={(p) => `/admin/users?${new URLSearchParams({ ...(q ? { q } : {}), page: String(p) })}`} labels={{ previous: t('common.previous'), next: t('common.next'), page: t('common.pagination') }} />
-      {me.roles.includes('super_admin') && (
+      {founder && (
         <section className="mt-10">
           <SectionTitle title={t('admin.removal.title')} />
           <RemoveOthers

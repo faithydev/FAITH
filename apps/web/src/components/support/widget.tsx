@@ -54,6 +54,7 @@ export function SupportWidget() {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [calling, setCalling] = useState(false);
   const list = useRef<HTMLDivElement>(null);
   const lastAt = useRef<string | null>(null);
 
@@ -119,6 +120,21 @@ export function SupportWidget() {
     }
   }
 
+  /** Asking for a person works before the first question too: the chat starts, then joins the queue. */
+  async function handoff() {
+    if (calling) return;
+    setCalling(true);
+    setFailed(false);
+    try {
+      const current = chat && chat.status !== 'CLOSED' ? chat : await call<Chat>('', { locale });
+      merge(await call<Chat>(`/${current.id}/handoff`, {}), true);
+    } catch {
+      setFailed(true);
+    } finally {
+      setCalling(false);
+    }
+  }
+
   async function rate(n: number) {
     if (!chat) return;
     await call(`/${chat.id}/rating`, { rating: n }).catch(() => {});
@@ -146,7 +162,7 @@ export function SupportWidget() {
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold">{t('support.title')}</span>
               <span className="block truncate text-xs text-muted">
-                {status === 'ACTIVE' ? t('support.withAgent', { name: chat?.agent ?? 'FAITH' }) : status === 'WAITING' ? t('support.waiting') : status === 'CLOSED' ? t('support.closed') : t('support.assistant')}
+                {status === 'ACTIVE' ? t('support.withAgent', { name: chat?.agent ?? 'FAITH' }) : status === 'WAITING' ? t('support.queued') : status === 'CLOSED' ? t('support.closed') : t('support.assistant')}
               </span>
             </span>
             <button type="button" onClick={() => setOpen(false)} aria-label={t('support.hide')} className="text-subtle hover:text-ink"><X size={18} /></button>
@@ -181,12 +197,20 @@ export function SupportWidget() {
             )}
           </div>
 
-          {chat && status === 'BOT' && (
+          {status === 'BOT' && (
             <div className="border-t border-line px-4 py-2">
-              <button type="button" onClick={() => act('handoff')} className="flex w-full items-center justify-center gap-2 rounded-xl border border-line py-2 text-sm hover:border-accent" data-testid="support-handoff">
-                <Headset size={15} />{t('support.handoff')}
+              <button
+                type="button" onClick={() => void handoff()} disabled={calling} aria-busy={calling} data-testid="support-handoff"
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-accent/40 py-2 text-sm font-medium text-accent hover:border-accent hover:bg-accent-soft disabled:opacity-60"
+              >
+                {calling ? <Loader2 size={15} className="animate-spin" /> : <Headset size={15} />}{t('support.handoff')}
               </button>
             </div>
+          )}
+          {status === 'WAITING' && (
+            <p className="flex items-center gap-2 border-t border-line px-4 py-2 text-xs text-muted" role="status" data-testid="support-waiting">
+              <Loader2 size={13} className="shrink-0 animate-spin text-accent" />{t('support.waiting')}
+            </p>
           )}
           <form onSubmit={send} className="flex items-end gap-2 border-t border-line p-3">
             <label htmlFor="support-input" className="sr-only">{t('support.placeholder')}</label>
