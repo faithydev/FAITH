@@ -20,6 +20,8 @@ export function OnboardingStepper() {
   const [answers, setAnswers] = useState<Answers>({});
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
+  /** A university or a student goes straight to the campus after this step. */
+  const [campus, setCampus] = useState<'org' | 'student' | null>(null);
 
   const followUps = selected.filter((p) => ONBOARDING_QUESTIONS[p]);
   const total = 1 + followUps.length;
@@ -31,7 +33,7 @@ export function OnboardingStepper() {
     setBusy(true);
     try {
       await clientApi('/onboarding', { body: { personas, answers } });
-      router.replace('/app');
+      router.replace(campus === 'org' ? '/app/campus/register' : campus === 'student' ? '/app/campus' : '/app');
       router.refresh();
     } catch (e) {
       toast.error(errorMessage(e));
@@ -66,6 +68,21 @@ export function OnboardingStepper() {
               );
             })}
           </div>
+          <p className="mt-7 text-sm font-medium">{t('onboarding.campus.title')}</p>
+          <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
+            {(['org', 'student'] as const).map((k) => {
+              const on = campus === k;
+              return (
+                <button key={k} type="button" aria-pressed={on} data-testid={`campus-${k}`} onClick={() => setCampus(on ? null : k)} className={cx('flex items-start gap-3 rounded-lg border p-4 text-start transition-colors', on ? 'border-accent bg-accent-soft' : 'border-line bg-surface hover:border-line-strong')}>
+                  <span className={cx('mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border', on ? 'border-primary bg-primary text-on-primary' : 'border-line-strong')}>{on && <Check size={13} />}</span>
+                  <span>
+                    <span className="block font-medium">{t(`onboarding.campus.${k}`)}</span>
+                    <span className="mt-0.5 block text-sm text-muted">{t(`onboarding.campus.${k}Body`)}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </>
       ) : (
         <>
@@ -83,7 +100,7 @@ export function OnboardingStepper() {
         <Button variant="ghost" disabled={busy} data-testid="onboarding-skip" onClick={() => finish([])}>{t('onboarding.skip')}</Button>
         <div className="flex gap-2">
           {step > 0 && <Button variant="secondary" onClick={() => setStep(step - 1)}>{t('common.back')}</Button>}
-          <Button size="lg" disabled={busy || selected.length === 0} data-testid="onboarding-next" onClick={() => (last ? finish(selected) : setStep(step + 1))}>
+          <Button size="lg" disabled={busy || (selected.length === 0 && !campus)} data-testid="onboarding-next" onClick={() => (last ? finish(selected) : setStep(step + 1))}>
             {busy && <Loader2 size={15} className="animate-spin" />}{last ? t('onboarding.finish') : t('common.continue')}
           </Button>
         </div>

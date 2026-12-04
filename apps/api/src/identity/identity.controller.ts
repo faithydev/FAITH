@@ -1,8 +1,8 @@
-import { Controller, Delete, Get, HttpCode, Param, Patch, Post } from '@nestjs/common';
+import { Controller, Get, HttpCode, Patch, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Persona, PERSONAS } from '@faith/config';
 import {
-  addRoleBody, onboardingBody, organizationBody, orgMemberBody, preferencesBody, profileBody, verificationBody,
+  addRoleBody, onboardingBody, organizationBody, preferencesBody, profileBody,
 } from '@faith/validators';
 import type { z } from 'zod';
 import { Auth, AuthContext } from '../auth/context';
@@ -53,30 +53,5 @@ export class IdentityController {
   @Post('organizations')
   createOrg(@Auth() a: AuthContext, @ZBody(organizationBody) b: z.infer<typeof organizationBody>) {
     return this.identity.createOrganization(a.user.id, b);
-  }
-
-  @Get('organizations/:id/members')
-  members(@Auth() a: AuthContext, @Param('id') id: string) {
-    return this.identity.members(id, a.user.id);
-  }
-
-  @Post('organizations/:id/members')
-  addMember(@Auth() a: AuthContext, @Param('id') id: string, @ZBody(orgMemberBody) b: z.infer<typeof orgMemberBody>) {
-    return this.identity.addMember(id, a.user.id, b);
-  }
-
-  @Delete('organizations/:id/members/:userId')
-  removeMember(@Auth() a: AuthContext, @Param('id') id: string, @Param('userId') userId: string) {
-    return this.identity.removeMember(id, a.user.id, userId);
-  }
-
-  @Get('verifications')
-  verifications(@Auth() a: AuthContext) {
-    return this.identity.myVerifications(a.user.id);
-  }
-
-  @Post('verifications')
-  verify(@Auth() a: AuthContext, @ZBody(verificationBody) b: z.infer<typeof verificationBody>) {
-    return this.identity.requestVerification(a.user.id, b);
   }
 }

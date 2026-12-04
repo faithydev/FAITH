@@ -119,31 +119,6 @@ export class AdminService {
     return this.prisma.db.organization.findMany({ orderBy: { createdAt: 'desc' }, take: 100, include: { _count: { select: { members: true, campaigns: true, jobs: true } } } });
   }
 
-  // --- Verification --------------------------------------------------------
-
-  verifications() {
-    return this.prisma.db.verificationRequest.findMany({
-      where: { status: 'PENDING' },
-      orderBy: { createdAt: 'asc' },
-      include: { user: person, org: { select: { name: true } } },
-    });
-  }
-
-  async decideVerification(actorId: string, id: string, approve: boolean, note?: string) {
-    const v = await this.prisma.db.verificationRequest.findUnique({ where: { id } });
-    if (!v || v.status !== 'PENDING') throw notFound();
-    return this.prisma.tx(async (tx) => {
-      const row = await tx.verificationRequest.update({
-        where: { id },
-        data: { status: approve ? 'APPROVED' : 'REJECTED', reviewerId: actorId, decisionNote: note, decidedAt: new Date() },
-      });
-      if (approve && v.orgId) await tx.organization.update({ where: { id: v.orgId }, data: { verifiedAt: new Date() } });
-      if (approve && v.kind === 'DEVELOPER') await tx.developerProfile.updateMany({ where: { userId: v.userId }, data: { verifiedAt: new Date() } });
-      await this.audit.record({ actor: { id: actorId }, action: `verification.${approve ? 'approved' : 'rejected'}`, resourceType: 'VerificationRequest', resourceId: id }, tx);
-      return row;
-    });
-  }
-
   // --- Moderation ----------------------------------------------------------
 
   async products(status?: string) {

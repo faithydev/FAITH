@@ -42,6 +42,8 @@ model User {
   lockedUntil           DateTime?
   /// Set after repeated attempts to capture protected video; the account stays signed out until then.
   contentBlockedUntil   DateTime?
+  /// An account made for someone else (a university's student login): the first sign-in sets a new password.
+  mustChangePassword    Boolean    @default(false)
   deletionRequestedAt   DateTime?
   deletedAt             DateTime?
   createdAt             DateTime   @default(now())
@@ -111,6 +113,15 @@ model User {
   meetingsHosted      Meeting[]
   streamsHosted       LiveStream[]
   liveChat            LiveChatMessage[]
+  verificationDocs    VerificationDocument[]
+  quizAttempts        QuizAttempt[]
+  lessonViews         LessonView[]
+  orgPosts            OrgPost[]
+  orgEntries          OrgPostEntry[]
+  videos              Video[]
+  supportChats        SupportChat[]        @relation("SupportChatCustomer")
+  supportChatsHandled SupportChat[]        @relation("SupportChatAgent")
+  supportMessages     SupportChatMessage[]
 
   @@index([status])
   @@index([createdAt])
@@ -226,6 +237,9 @@ enum OrganizationType {
   BRAND
   AGENCY
   STUDIO
+  UNIVERSITY
+  LEARNING_CENTER
+  NONPROFIT
 }
 
 enum OrgRole {
@@ -233,6 +247,17 @@ enum OrgRole {
   ADMIN
   MANAGER
   MEMBER
+  TEACHER
+  STUDENT
+}
+
+/// Where an organization stands with FAITH: only a verified one is shown as such and can run a campus.
+enum OrgStatus {
+  DRAFT
+  PENDING
+  VERIFIED
+  REJECTED
+  SUSPENDED
 }
 
 model Organization {
@@ -240,6 +265,7 @@ model Organization {
   slug       String           @unique
   name       String
   type       OrganizationType @default(BUSINESS)
+  status     OrgStatus        @default(DRAFT)
   country    String?
   website    String?
   about      String?
@@ -247,18 +273,51 @@ model Organization {
   createdAt  DateTime         @default(now())
   updatedAt  DateTime         @updatedAt
 
+  // Brand: how the organization presents itself.
+  legalName     String?
+  tagline       String?
+  logoKey       String?
+  coverKey      String?
+  email         String?
+  phone         String?
+  address       String?
+  city          String?
+  /// Taxpayer number (STIR / INN).
+  tin           String?
+  /// Education licence or state registration number.
+  licenseNumber String?
+  foundedYear   Int?
+  /// { telegram, instagram, youtube, linkedin, facebook, x }
+  socials       Json             @default("{}")
+  /// The organization's own domain, proven by a DNS TXT record or a file on its website.
+  domain           String?
+  domainToken      String?
+  domainVerifiedAt DateTime?
+  /// Students join with this code; null switches joining by code off.
+  joinCode      String?          @unique
+
   members   OrganizationMember[]
   stores    Store[]
   campaigns BrandCampaign[]
   jobs      Job[]
   ads       Advertisement[]
   verificationRequests VerificationRequest[]
+  courses   Course[]
+  posts     OrgPost[]
+  videos    Video[]
+
+  @@index([type, status])
 }
 
 model OrganizationMember {
   orgId     String
   userId    String
   role      OrgRole      @default(MEMBER)
+  /// Campus details: a student's number, faculty or department, group; a teacher's position.
+  studentNumber String?
+  department    String?
+  group         String?
+  title         String?
   createdAt DateTime     @default(now())
   org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -272,6 +331,7 @@ enum VerificationKind {
   DEVELOPER
   BRAND
   IDENTITY
+  ORGANIZATION
 }
 
 enum VerificationStatus {
@@ -289,13 +349,52 @@ model VerificationRequest {
   orgId        String?
   org          Organization?      @relation(fields: [orgId], references: [id], onDelete: SetNull)
   evidence     Json               @default("{}")
+  /// Automatic checks run on submission: [{ key, result: pass | warn | fail, detail }].
+  checks       Json               @default("[]")
   reviewerId   String?
   decisionNote String?
   decidedAt    DateTime?
   createdAt    DateTime           @default(now())
+  documents    VerificationDocument[]
 
   @@index([status, kind])
   @@index([userId, kind])
+}
+
+/// A document sent for verification: an ID, a selfie with it, a licence, a registration certificate.
+/// Kept private; only the reviewers and the sender can open it.
+model VerificationDocument {
+  id        String              @id @default(cuid())
+  requestId String
+  request   VerificationRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// passport, id_card, selfie, license, registration, accreditation, tax, authority, other
+  kind      String
+  fileKey   String
+  fileMime  String
+  fileName  String
+  sizeBytes Int
+  /// The same file sent by two accounts is a warning sign.
+  sha256    String
+  createdAt DateTime            @default(now())
+
+  @@index([requestId])
+  @@index([sha256])
+}
+
+/// Staff rights promised to an email address. They are given when that address is proven
+/// (Google sign-in, or the link in a verification email), never to an address merely typed in.
+/// No foreign key: an invitation outlives the accounts, including a full launch reset.
+model StaffInvite {
+  id          String    @id @default(cuid())
+  email       String    @unique
+  roles       String[]
+  note        String?
+  createdById String?
+  createdAt   DateTime  @default(now())
+  claimedAt   DateTime?
+  claimedById String?
 }
 
 // ---------------------------------------------------------------------------
@@ -824,8 +923,9 @@ model PaymentReceipt {
   id          String        @id @default(cuid())
   paymentId   String        @unique
   payment     Payment       @relation(fields: [paymentId], references: [id], onDelete: Cascade)
-  storeId     String
-  store       Store         @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  /// The seller who confirms it; null for a transfer to FAITH itself, confirmed by FAITH's staff.
+  storeId     String?
+  store       Store?        @relation(fields: [storeId], references: [id], onDelete: Restrict)
   payerId     String
   payer       User          @relation(fields: [payerId], references: [id], onDelete: Restrict)
   fileKey     String
@@ -1029,6 +1129,8 @@ model PayoutRequest {
   amountMinor    BigInt
   currency       String
   status         PayoutStatus @default(REQUESTED)
+  /// Where the money goes: { cardNumber, cardHolder, bankName }.
+  destination    Json?
   idempotencyKey String       @unique
   decidedById    String?
   decisionNote   String?
@@ -1710,6 +1812,11 @@ model Course {
   level     String       @default("beginner")
   language  String       @default("uz")
   status    CourseStatus @default(DRAFT)
+  /// A course of an organization (a university's own course), shown on its page.
+  orgId       String?
+  org         Organization? @relation(fields: [orgId], references: [id], onDelete: SetNull)
+  /// The organization's members study it without paying.
+  membersFree Boolean      @default(false)
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 
@@ -1718,6 +1825,7 @@ model Course {
 
   @@index([status, createdAt])
   @@index([creatorId])
+  @@index([orgId])
 }
 
 model CourseSection {
@@ -1746,8 +1854,70 @@ model Lesson {
   position    Int            @default(0)
   isPreview   Boolean        @default(false)
   progress    LessonProgress[]
+  quiz        LessonQuiz?
+  views       LessonView[]
 
   @@index([sectionId])
+}
+
+/// The test after a lesson.
+model LessonQuiz {
+  id        String         @id @default(cuid())
+  lessonId  String         @unique
+  lesson    Lesson         @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  /// Share of points needed to pass, in percent.
+  passPct   Int            @default(60)
+  updatedAt DateTime       @updatedAt
+  questions QuizQuestion[]
+  attempts  QuizAttempt[]
+}
+
+model QuizQuestion {
+  id          String     @id @default(cuid())
+  quizId      String
+  quiz        LessonQuiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  position    Int        @default(0)
+  prompt      String
+  options     String[]
+  /// Indexes into options. More than one makes it a multiple-answer question.
+  correct     Int[]
+  explanation String?
+
+  @@index([quizId, position])
+}
+
+model QuizAttempt {
+  id        String     @id @default(cuid())
+  quizId    String
+  quiz      LessonQuiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// { questionId: [chosen indexes] }
+  answers   Json
+  score     Int
+  total     Int
+  passed    Boolean
+  createdAt DateTime   @default(now())
+
+  @@index([quizId, userId])
+  @@index([userId, createdAt])
+}
+
+/// How much of a lesson's video a person has watched, for course analytics.
+model LessonView {
+  lessonId    String
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Seconds actually played, counted by the player in short beats.
+  seconds     Int      @default(0)
+  positionSec Int      @default(0)
+  durationSec Int?
+  firstAt     DateTime @default(now())
+  lastAt      DateTime @default(now())
+
+  @@id([lessonId, userId])
+  @@index([userId])
 }
 
 model Enrollment {
@@ -2035,6 +2205,183 @@ model LiveChatMessage {
   createdAt DateTime      @default(now())
 
   @@index([streamId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Campus: news, events with applications, competitions
+// ---------------------------------------------------------------------------
+
+enum OrgPostKind {
+  NEWS
+  EVENT
+  COMPETITION
+}
+
+enum OrgPostStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+/// An organization's news item, event or competition.
+model OrgPost {
+  id          String        @id @default(cuid())
+  orgId       String
+  org         Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  authorId    String
+  author      User          @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  kind        OrgPostKind
+  slug        String        @unique
+  title       String
+  body        String
+  coverKey    String?
+  status      OrgPostStatus @default(PUBLISHED)
+  /// Only the organization's members see it.
+  membersOnly Boolean       @default(false)
+  startsAt    DateTime?
+  endsAt      DateTime?
+  location    String?
+  onlineUrl   String?
+  /// Applications: whether they are open, the questions the form asks, places and deadline.
+  acceptEntries Boolean     @default(false)
+  /// [{ key, label, type: text | textarea | email | phone | select | checkbox | url, required, options }]
+  formFields  Json          @default("[]")
+  capacity    Int?
+  applyBy     DateTime?
+  /// Competitions: what the winners get, and when the results were made public.
+  prize       String?
+  resultsAt   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  entries     OrgPostEntry[]
+
+  @@index([orgId, kind, createdAt])
+  @@index([status, kind, createdAt])
+}
+
+enum EntryStatus {
+  SUBMITTED
+  ACCEPTED
+  WAITLISTED
+  REJECTED
+  WITHDRAWN
+}
+
+/// An application to an event, or an entry in a competition.
+model OrgPostEntry {
+  id            String      @id @default(cuid())
+  postId        String
+  post          OrgPost     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answers       Json        @default("{}")
+  /// A competition entry's work: a link and an uploaded file.
+  submissionUrl String?
+  submissionKey String?
+  status        EntryStatus @default(SUBMITTED)
+  note          String?
+  score         Int?
+  rank          Int?
+  createdAt     DateTime    @default(now())
+  decidedAt     DateTime?
+
+  @@unique([postId, userId])
+  @@index([postId, status])
+  @@index([userId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Video library
+// ---------------------------------------------------------------------------
+
+enum VideoVisibility {
+  PUBLIC
+  UNLISTED
+  MEMBERS
+}
+
+/// An uploaded video, watched on FAITH like on a video site. MEMBERS: only the organization's members.
+model Video {
+  id          String          @id @default(cuid())
+  ownerId     String
+  owner       User            @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  orgId       String?
+  org         Organization?   @relation(fields: [orgId], references: [id], onDelete: SetNull)
+  title       String
+  description String          @default("")
+  fileKey     String
+  mime        String
+  sizeBytes   Int
+  durationSec Int?
+  thumbKey    String?
+  visibility  VideoVisibility @default(PUBLIC)
+  status      ContentStatus   @default(VISIBLE)
+  views       Int             @default(0)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([visibility, status, createdAt])
+  @@index([ownerId, createdAt])
+  @@index([orgId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Support chat: a bot first, then a person
+// ---------------------------------------------------------------------------
+
+enum SupportChatStatus {
+  BOT
+  WAITING
+  ACTIVE
+  CLOSED
+}
+
+enum SupportAuthor {
+  USER
+  BOT
+  AGENT
+  SYSTEM
+}
+
+/// A help conversation. The bot answers at once; asking for a person puts the chat in the queue,
+/// a dispatcher or agent takes it, and until then the bot keeps answering.
+model SupportChat {
+  id            String            @id @default(cuid())
+  userId        String?
+  user          User?             @relation("SupportChatCustomer", fields: [userId], references: [id], onDelete: Cascade)
+  /// A visitor without an account proves the chat is theirs with a secret only their browser holds.
+  guestHash     String?           @unique
+  name          String?
+  contact       String?
+  locale        String            @default("uz")
+  status        SupportChatStatus @default(BOT)
+  topic         String?
+  assignedToId  String?
+  assignedTo    User?             @relation("SupportChatAgent", fields: [assignedToId], references: [id], onDelete: SetNull)
+  handoffAt     DateTime?
+  acceptedAt    DateTime?
+  closedAt      DateTime?
+  rating        Int?
+  lastMessageAt DateTime          @default(now())
+  createdAt     DateTime          @default(now())
+  messages      SupportChatMessage[]
+
+  @@index([status, lastMessageAt])
+  @@index([userId, createdAt])
+  @@index([assignedToId, status])
+}
+
+model SupportChatMessage {
+  id         String        @id @default(cuid())
+  chatId     String
+  chat       SupportChat   @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  author     SupportAuthor
+  authorId   String?
+  authorUser User?         @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  body       String
+  createdAt  DateTime      @default(now())
+
+  @@index([chatId, createdAt])
 }
 
 // ---------------------------------------------------------------------------

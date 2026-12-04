@@ -4,7 +4,7 @@ import { DrmPlayer } from '@/components/courses/drm-player';
 import { ProtectedVideo } from '@/components/courses/protected-video';
 import { ActionButton, AutoForm } from '@/components/ui/client';
 import { Badge, Breadcrumbs, Card, EmptyState, LinkButton } from '@/components/ui/primitives';
-import { api, getMe, publicApi, tryPublicApi } from '@/lib/api';
+import { api, getMe, mayCapture, publicApi, tryPublicApi } from '@/lib/api';
 import { ApiError } from '@/lib/errors';
 import { date } from '@/lib/format';
 import { Lock, MessagesSquare, Radio } from 'lucide-react';
@@ -74,7 +74,7 @@ export default async function CommunityPage({ params }: { params: Promise<{ slug
                     {/* A private (VIP) community's video is paid content and fully protected. */}
                     {p.drm
                       ? <DrmPlayer endpoint={`/posts/${p.id}/playback`} contentId={p.id} />
-                      : <ProtectedVideo src={`/api/v1/posts/${p.id}/stream`} contentId={p.id} viewer={viewer} protect={c.visibility === 'PRIVATE'} />}
+                      : <ProtectedVideo src={`/api/v1/posts/${p.id}/stream`} contentId={p.id} viewer={viewer} protect={c.visibility === 'PRIVATE'} capture={mayCapture(me)} />}
                   </IntlScope>
                 )}
                 {p.comments.length > 0 && <ul className="mt-3 space-y-1.5 border-t border-line pt-3 text-sm">{p.comments.map((x) => <li key={x.id}><span className="font-medium">{x.author.profile?.displayName}</span> <span className="text-muted">{x.body}</span></li>)}</ul>}

@@ -613,10 +613,6 @@
 .float-up { animation: float-up 3.2s var(--ease-out) forwards; }
 @keyframes live-pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 59, 59, 0.6); } 100% { box-shadow: 0 0 0 9px rgba(255, 59, 59, 0); } }
 .live-dot { width: 0.5rem; height: 0.5rem; border-radius: 999px; background: #ff3b3b; animation: live-pulse 1.4s ease-out infinite; }
-/* Two columns of call tiles on phones, up to four on wide screens. */
-:root { --call-cols: 2; }
-@media (min-width: 900px) { :root { --call-cols: 4; } }
-
 /*
  * Reduced motion. <html data-reduced> follows the system setting unless the visitor overrides it
  * with the site's motion switch (components/motion/preference.ts), so it is read here instead of

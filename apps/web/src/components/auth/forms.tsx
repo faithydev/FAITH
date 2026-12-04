@@ -143,7 +143,8 @@ export function LoginForm({ next, oauth }: { next?: string; oauth: OAuth }) {
     <>
       <form method="post" onSubmit={submit} className="space-y-3">
         <FormError message={error} />
-        <Field label={t('auth.email')} name="email" type="email" autoComplete="email" required icon={<Mail size={16} strokeWidth={1.7} />} />
+        {/* An email address, or the username a university gave its student. */}
+        <Field label={t('auth.emailOrUsername')} name="email" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required icon={<Mail size={16} strokeWidth={1.7} />} />
         <PasswordField label={t('auth.password')} name="password" autoComplete="current-password" required />
         {needTotp && <Field label={t('auth.totp')} name="totp" inputMode="numeric" autoComplete="one-time-code" required autoFocus icon={<KeyRound size={16} strokeWidth={1.7} />} />}
         <p className="text-end text-[0.8125rem]"><Link href="/forgot-password" className="text-white/55 transition-colors hover:text-neon">{t('auth.forgotLink')}</Link></p>

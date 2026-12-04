@@ -22,11 +22,14 @@ const pick = (on: boolean) => cx(
 
 /**
  * Pro checkout in three steps: the role Pro unlocks (and the badge it shows), monthly or yearly,
- * then a card. The card is only linked: in the simulator nothing is charged to it and Pro turns
- * on at once. No role, no checkout.
+ * then the payment. In the simulator a card is only linked, nothing is charged to it and Pro turns
+ * on at once. With transfers to FAITH's card no card is asked for: the next page shows where to
+ * send the money and takes the receipt. No role, no checkout.
  */
-export function ProCheckout({ kinds, offers, title, body, chooseFirst, cards }: {
+export function ProCheckout({ kinds, offers, title, body, chooseFirst, cards, transfer = false }: {
   kinds: { kind: string; label: string }[]; offers: Offer[]; title: string; body: string; chooseFirst: string; cards: LinkedCard[];
+  /** Payments go to FAITH's card by transfer, confirmed by receipt. */
+  transfer?: boolean;
 }) {
   const t = useTranslations();
   const router = useRouter();
@@ -39,7 +42,7 @@ export function ProCheckout({ kinds, offers, title, body, chooseFirst, cards }: 
   // One key per attempt: a double click or a retry after a network error cannot start Pro twice.
   const attempt = useRef(newKey());
 
-  async function upgrade(id: string) {
+  async function upgrade(id?: string) {
     const r = await clientApi<Started>('/billing/upgrade', { body: { interval, badgeKind: kind, idempotencyKey: attempt.current, cardId: id } });
     if (r.status === 'SUCCEEDED') {
       setDone(true);
@@ -64,10 +67,10 @@ export function ProCheckout({ kinds, offers, title, body, chooseFirst, cards }: 
     }
   }
 
-  async function withSavedCard() {
+  async function startNow(id?: string) {
     setBusy(true);
     try {
-      await upgrade(cardId);
+      await upgrade(id);
     } catch (e) {
       attempt.current = newKey();
       toast.error(errorMessage(e));
@@ -111,35 +114,45 @@ export function ProCheckout({ kinds, offers, title, body, chooseFirst, cards }: 
         </div>
       </section>
 
-      <section>
-        <p className="text-sm font-medium"><span className="me-2 font-mono text-xs text-neon">03</span>{t('app.cards.cardStep')}</p>
-        <p className="mt-1 text-xs text-muted">{t('app.cards.noCharge')}</p>
-        {cards.length > 0 && (
-          <div role="radiogroup" aria-label={t('app.cards.cardStep')} className="mt-3 flex flex-wrap gap-3">
-            {cards.map((c) => (
-              <button key={c.id} type="button" role="radio" aria-checked={cardId === c.id} aria-label={`${c.brand} •••• ${c.last4}`} onClick={() => setCardId(c.id)} className={cx(pick(cardId === c.id), 'w-[13.5rem] p-1.5')}>
-                <LinkedCardFace card={c} />
+      {transfer ? (
+        <section>
+          <p className="text-sm font-medium"><span className="me-2 font-mono text-xs text-neon">03</span>{t('app.billing.transferStep')}</p>
+          <p className="mt-1 text-xs text-muted">{t('app.billing.transferBody')}</p>
+          <Button size="lg" className="mt-4 w-full sm:w-auto" disabled={!kind || busy} onClick={() => void startNow()} data-testid="pro-transfer">
+            {busy && <Loader2 size={15} className="animate-spin" />}{kind ? t('app.billing.transferCta', { price }) : chooseFirst}
+          </Button>
+        </section>
+      ) : (
+        <section>
+          <p className="text-sm font-medium"><span className="me-2 font-mono text-xs text-neon">03</span>{t('app.cards.cardStep')}</p>
+          <p className="mt-1 text-xs text-muted">{t('app.cards.noCharge')}</p>
+          {cards.length > 0 && (
+            <div role="radiogroup" aria-label={t('app.cards.cardStep')} className="mt-3 flex flex-wrap gap-3">
+              {cards.map((c) => (
+                <button key={c.id} type="button" role="radio" aria-checked={cardId === c.id} aria-label={`${c.brand} •••• ${c.last4}`} onClick={() => setCardId(c.id)} className={cx(pick(cardId === c.id), 'w-[13.5rem] p-1.5')}>
+                  <LinkedCardFace card={c} />
+                </button>
+              ))}
+              <button type="button" role="radio" aria-checked={cardId === 'new'} onClick={() => setCardId('new')} data-testid="card-new" className={cx(pick(cardId === 'new'), 'flex w-[13.5rem] flex-col items-center justify-center gap-1.5 p-3 text-sm')}>
+                <Plus size={18} />{t('app.cards.add')}
               </button>
-            ))}
-            <button type="button" role="radio" aria-checked={cardId === 'new'} onClick={() => setCardId('new')} data-testid="card-new" className={cx(pick(cardId === 'new'), 'flex w-[13.5rem] flex-col items-center justify-center gap-1.5 p-3 text-sm')}>
-              <Plus size={18} />{t('app.cards.add')}
-            </button>
-          </div>
-        )}
-        <div className="mt-4">
-          {cardId === 'new' ? (
-            <CardEntry
-              layout="split" disabled={!kind} onSubmit={withNewCard}
-              submitLabel={kind ? t('app.cards.linkAndStart', { price }) : chooseFirst}
-            />
-          ) : (
-            <Button size="lg" className="w-full sm:w-auto" disabled={!kind || busy} onClick={withSavedCard} data-testid="pro-with-card">
-              {busy && <Loader2 size={15} className="animate-spin" />}{kind ? t('app.cards.startWithCard', { price }) : chooseFirst}
-            </Button>
+            </div>
           )}
-        </div>
-        {!kind && <p className="mt-2 text-xs text-subtle">{chooseFirst}</p>}
-      </section>
+          <div className="mt-4">
+            {cardId === 'new' ? (
+              <CardEntry
+                layout="split" disabled={!kind} onSubmit={withNewCard}
+                submitLabel={kind ? t('app.cards.linkAndStart', { price }) : chooseFirst}
+              />
+            ) : (
+              <Button size="lg" className="w-full sm:w-auto" disabled={!kind || busy} onClick={() => void startNow(cardId)} data-testid="pro-with-card">
+                {busy && <Loader2 size={15} className="animate-spin" />}{kind ? t('app.cards.startWithCard', { price }) : chooseFirst}
+              </Button>
+            )}
+          </div>
+          {!kind && <p className="mt-2 text-xs text-subtle">{chooseFirst}</p>}
+        </section>
+      )}
     </div>
   );
 }

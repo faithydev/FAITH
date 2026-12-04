@@ -1,0 +1,61 @@
+import { VideoTile } from '@/components/campus/cards';
+import { VideoUpload } from '@/components/campus/videos';
+import { ActionButton, FormDialog } from '@/components/ui/client';
+import { Badge, Card, EmptyState, PageHeader, SectionTitle } from '@/components/ui/primitives';
+import { api } from '@/lib/api';
+import { ORG_EDITORS, type MyOrg, type VideoCard } from '@/lib/campus';
+import { pageContext } from '@/lib/page';
+
+type Mine = VideoCard & { visibility: string; status: string; description: string; orgId: string | null; org: { name: string; slug: string } | null };
+
+export async function generateMetadata() {
+  const { t } = await pageContext();
+  return { title: t('campus.myVideos') };
+}
+
+/** A person's own videos: publishing a new one, and changing or removing what is there. */
+export default async function MyVideos() {
+  const { t } = await pageContext();
+  const [videos, orgs] = await Promise.all([api<Mine[]>('/me/videos'), api<MyOrg[]>('/orgs/mine')]);
+  const channels = orgs.filter((o) => o.status === 'VERIFIED' && ORG_EDITORS.includes(o.memberRole)).map((o) => ({ id: o.id, name: o.name }));
+  return (
+    <>
+      <PageHeader title={t('campus.myVideos')} description={t('campus.myVideosBody')} />
+      <Card className="mb-10 p-5 sm:p-6">
+        <SectionTitle title={t('campus.uploadVideo')} />
+        <VideoUpload orgs={channels} />
+      </Card>
+      <SectionTitle title={t('campus.published')} />
+      {videos.length === 0 ? <EmptyState title={t('campus.noVideos')} /> : (
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {videos.map((v) => (
+            <div key={v.id} className="space-y-2">
+              <VideoTile video={v} sub={v.org?.name} />
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Badge>{t(`campus.videos.vis.${v.visibility}`)}</Badge>
+                {v.status !== 'VISIBLE' && <Badge tone="warning">{t(`campus.videoStatus.${v.status}`)}</Badge>}
+                <span className="ms-auto flex gap-1">
+                  <FormDialog
+                    trigger={t('campus.editVideo')} title={t('campus.editVideo')} endpoint={`/videos/${v.id}`} method="PATCH" submitLabel={t('campus.save')} triggerVariant="ghost"
+                    fields={[
+                      { name: 'title', label: t('campus.videos.title'), required: true, defaultValue: v.title },
+                      { name: 'description', label: t('campus.videos.description'), type: 'textarea', defaultValue: v.description },
+                      {
+                        name: 'visibility', label: t('campus.videos.visibility'), type: 'select', required: true, defaultValue: v.visibility,
+                        options: ['PUBLIC', 'UNLISTED', ...(v.orgId ? ['MEMBERS'] : [])].map((x) => ({ value: x, label: t(`campus.videos.vis.${x}`) })),
+                      },
+                    ]}
+                  />
+                  <ActionButton
+                    endpoint={`/videos/${v.id}`} method="DELETE" variant="ghost" label={t('campus.deleteVideo')}
+                    confirm={{ title: t('campus.deleteVideo'), body: t('campus.deleteVideoBody'), danger: true }}
+                  />
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}

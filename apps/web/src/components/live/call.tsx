@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Popover } from 'radix-ui';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 export type AvChoices = { audio: boolean; video: boolean; audioDeviceId?: string; videoDeviceId?: string };
 export type ModerateAction = 'mute' | 'remove' | 'cohost';
@@ -258,6 +258,33 @@ function Tile({ trackRef, hand, pinned, onPin, compact }: {
 
 const trackKey = (r: TrackReferenceOrPlaceholder) => `${r.participant.identity}:${r.source}`;
 
+/** The inner size of an element, kept current as the window, panels or controls change it. */
+function useBoxSize(el: HTMLElement | null) {
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    if (!el) return;
+    const read = () => setSize((s) => (s.w === el.clientWidth && s.h === el.clientHeight ? s : { w: el.clientWidth, h: el.clientHeight }));
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [el]);
+  return size;
+}
+
+/**
+ * The widest 16:9 tile that lets n tiles fit a w×h box without scrolling, trying every number of
+ * tiles to a row, the way video call grids fill the screen.
+ */
+function fitTiles(n: number, w: number, h: number, gap: number) {
+  let best = 0;
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols);
+    best = Math.max(best, Math.floor(Math.min((w - gap * (cols - 1)) / cols, ((h - gap * (rows - 1)) / rows) * (16 / 9))));
+  }
+  return best;
+}
+
 /**
  * The picture: a screen being shared (or a pinned person) takes the stage with everyone else in
  * a strip beside it; otherwise everyone shares an even grid, and in a two-person call the other
@@ -269,6 +296,8 @@ export function Stage({ hands, hideLocal, empty }: { hands: Record<string, boole
   // A broadcast viewer is in the room only to watch: no tile of their own.
   const refs = useMemo(() => (hideLocal ? all.filter((r) => !r.participant.isLocal) : all), [all, hideLocal]);
   const [pin, setPin] = useState<string | null>(null);
+  const [gridBox, setGridBox] = useState<HTMLDivElement | null>(null);
+  const box = useBoxSize(gridBox);
   const screens = refs.filter((r) => r.source === Track.Source.ScreenShare && isTrackReference(r));
   const cams = useMemo(() => [...refs.filter((r) => r.source === Track.Source.Camera)].sort((a, b) => {
     const s = (p: Participant) => (p.isSpeaking ? 2 : 0) + (p.lastSpokeAt ? p.lastSpokeAt.getTime() / 1e13 : 0);
@@ -303,15 +332,25 @@ export function Stage({ hands, hideLocal, empty }: { hands: Record<string, boole
     );
   }
 
+  // Alone in the call (or one person on a broadcast): that picture fills the whole stage. Its
+  // video is laid over the tile, so the tile must take its size from the stage, not its content.
+  if (cams.length === 1) {
+    const only = cams[0]!;
+    return <div className="size-full min-h-0"><Tile trackRef={only} hand={hands[only.participant.identity]} /></div>;
+  }
+
   const max = 16;
   const shown = cams.slice(0, cams.length > max ? max - 1 : max);
   const hidden = cams.length - shown.length;
   const n = shown.length + (hidden > 0 ? 1 : 0);
-  const cols = n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : 4;
+  const gap = 8;
+  const width = fitTiles(n, box.w, box.h, gap);
+  // Until the stage is measured, tiles take a modest size rather than none.
+  const tile = { width: width > 0 ? width : 'min(100%, 22rem)' };
   return (
-    <div className="grid size-full min-h-0 content-center gap-2 overflow-y-auto" style={{ gridTemplateColumns: `repeat(min(${cols}, var(--call-cols, 4)), minmax(0, 1fr))` }}>
-      {shown.map((r) => <div key={trackKey(r)} className={cx(n === 1 ? 'h-full' : 'aspect-video')}><Tile trackRef={r} hand={hands[r.participant.identity]} onPin={() => togglePin(r)} compact={n > 4} /></div>)}
-      {hidden > 0 && <div className="grid aspect-video place-items-center rounded-2xl border border-white/8 bg-[#0b0b0b] text-sm text-muted">{t('live.call.more', { count: hidden })}</div>}
+    <div ref={setGridBox} className="flex size-full min-h-0 flex-wrap content-center items-center justify-center overflow-hidden" style={{ gap }}>
+      {shown.map((r) => <div key={trackKey(r)} className="aspect-video shrink-0" style={tile}><Tile trackRef={r} hand={hands[r.participant.identity]} onPin={() => togglePin(r)} compact={width > 0 && width < 360} /></div>)}
+      {hidden > 0 && <div className="grid aspect-video shrink-0 place-items-center rounded-2xl border border-white/8 bg-[#0b0b0b] text-sm text-muted" style={tile}>{t('live.call.more', { count: hidden })}</div>}
     </div>
   );
 }

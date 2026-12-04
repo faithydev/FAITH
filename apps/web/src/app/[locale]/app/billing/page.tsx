@@ -22,6 +22,8 @@ export default async function BillingPage() {
   const pro = plans.find((p) => p.key === 'pro');
   const sub = state.subscription;
   const simulated = !state.payments.providers.some((p) => p.name === state.payments.active && p.live);
+  // Paid by transfer to FAITH's card: there is no card to link, so the wallet shows only cards linked before.
+  const transfer = state.payments.active === 'transfer';
   return (
     <>
       <PageHeader title={t('nav.billing')} description={t('app.billing.body')} />
@@ -50,7 +52,7 @@ export default async function BillingPage() {
             </ul>
             {pro.monthlyMinor || pro.yearlyMinor ? (
               <ProCheckout
-                cards={cards}
+                cards={cards} transfer={transfer}
                 title={t('app.billing.chooseBadge')} body={t('app.billing.chooseBadgeBody')} chooseFirst={t('app.billing.chooseBadgeFirst')}
                 kinds={BADGE_KINDS.map((k) => ({ kind: k, label: t(`badges.kinds.${k}`) }))}
                 offers={[
@@ -64,10 +66,12 @@ export default async function BillingPage() {
           </Card>
         )}
       </div>
-      <section className="mt-8">
-        <SectionTitle title={t('app.cards.title')} />
-        <CardWallet cards={cards} />
-      </section>
+      {(!transfer || cards.length > 0) && (
+        <section className="mt-8">
+          <SectionTitle title={t('app.cards.title')} />
+          <CardWallet cards={cards} />
+        </section>
+      )}
       <section className="mt-8">
         <SectionTitle title={t('app.billing.history')} />
         {state.history.length === 0 ? <p className="text-sm text-muted">{t('app.billing.noHistory')}</p> : (

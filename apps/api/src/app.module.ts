@@ -2,6 +2,9 @@ import { Global, Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { AdminController, LabController } from './admin/admin.controller';
 import { ExportController } from './admin/export.controller';
+import { AdminPaymentsController } from './admin/payments.controller';
+import { StaffController } from './admin/staff.controller';
+import { StaffService } from './admin/staff.service';
 import { AdminService } from './admin/admin.service';
 import { RemovalService } from './admin/removal.service';
 import { AiService } from './ai/ai.service';
@@ -12,6 +15,8 @@ import { EntitlementsService } from './auth/entitlements.service';
 import { ProtectionController, ProtectionService } from './auth/protection';
 import { BillingController } from './billing/billing.controller';
 import { BillingService } from './billing/billing.service';
+import { CampusController } from './campus/campus.controller';
+import { CampusService } from './campus/campus.service';
 import { CatalogService } from './commerce/catalog.service';
 import { DirectPayController } from './commerce/direct-pay.controller';
 import { DirectPayService } from './commerce/direct-pay.service';
@@ -30,6 +35,8 @@ import { PrismaService } from './core/prisma.service';
 import { RateLimitGuard } from './core/rate-limit';
 import { CreatorController } from './creator/creator.controller';
 import { CreatorService } from './creator/creator.service';
+import { LearningController } from './creator/learning.controller';
+import { LearningService } from './creator/learning.service';
 import { DeveloperService } from './developer/developer.service';
 import { ApiKeyGuard, PublicApiController } from './developer/public-api';
 import { LedgerService } from './finance/ledger.service';
@@ -47,6 +54,8 @@ import { RealtimeController } from './realtime/realtime.controller';
 import { IdentityController } from './identity/identity.controller';
 import { BadgesService } from './identity/badges';
 import { IdentityService } from './identity/identity.service';
+import { AdminVerificationController, VerificationController } from './identity/verification.controller';
+import { VerificationService } from './identity/verification.service';
 import { PaymentsController } from './payments/payments.controller';
 import { PaymentsService } from './payments/payments.service';
 import {
@@ -55,6 +64,10 @@ import {
 import { CommunicationService, GrowthService, InsightService } from './platform/platform.service';
 import { RewardsController } from './rewards/rewards.controller';
 import { RewardsService } from './rewards/rewards.service';
+import { AdminSupportController, SupportController } from './support/support.controller';
+import { SupportService } from './support/support.service';
+import { VideoController } from './video/video.controller';
+import { VideoService } from './video/video.service';
 import { WorkController } from './work/work.controller';
 import { WorkService } from './work/work.service';
 
@@ -72,7 +85,7 @@ export class CoreModule {}
 @Module({
   controllers: [MarketplaceController, BuyerController, SellerController, UploadsController, DirectPayController],
   providers: [CatalogService, SellerService, OrdersService, DirectPayService],
-  exports: [CatalogService, SellerService, OrdersService],
+  exports: [CatalogService, SellerService, OrdersService, DirectPayService],
 })
 export class CommerceModule {}
 
@@ -86,8 +99,27 @@ export class RewardsModule {}
 @Module({ controllers: [WorkController], providers: [WorkService] })
 export class WorkModule {}
 
-@Module({ controllers: [CreatorController], providers: [CreatorService] })
+/** Courses and communities, and what comes after a lesson: tests, watch time, the teacher's analytics. */
+@Module({ controllers: [CreatorController, LearningController], providers: [CreatorService, LearningService] })
 export class CreatorModule {}
+
+/**
+ * Universities and other organizations: registration with documents, brand and domain, people
+ * (student logins, teachers), news, events and competitions with application forms.
+ */
+@Module({
+  controllers: [CampusController, VerificationController, AdminVerificationController],
+  providers: [CampusService, VerificationService],
+})
+export class CampusModule {}
+
+/** Videos anyone can watch: uploads, the feed, members-only videos of an organization. */
+@Module({ controllers: [VideoController], providers: [VideoService] })
+export class VideoModule {}
+
+/** The support chat: the assistant first, then a person from the team. */
+@Module({ controllers: [SupportController, AdminSupportController], providers: [SupportService] })
+export class SupportModule {}
 
 /** Live chat channels, voice rooms, meetings and broadcasts, and the socket that carries their events. */
 @Module({
@@ -120,15 +152,15 @@ export class CommunicationModule {}
 
 @Module({
   imports: [CommerceModule, RewardsModule, DeveloperModule],
-  controllers: [AdminController, LabController, ExportController, BackupController],
-  providers: [AdminService, RemovalService],
+  controllers: [AdminController, LabController, ExportController, BackupController, AdminPaymentsController, StaffController],
+  providers: [AdminService, RemovalService, StaffService],
 })
 export class AdminModule {}
 
 @Module({
   imports: [
     CoreModule, CommerceModule, RewardsModule, WorkModule, CreatorModule, DeveloperModule, AiModule,
-    CommunicationModule, AdminModule, LiveModule,
+    CommunicationModule, AdminModule, LiveModule, CampusModule, VideoModule, SupportModule,
   ],
   controllers: [HealthController, RatesController, AuthController, IdentityController, PaymentsController, BillingController, ProtectionController],
   providers: [

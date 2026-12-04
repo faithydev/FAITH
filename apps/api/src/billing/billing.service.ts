@@ -124,6 +124,7 @@ export class BillingService implements OnModuleInit {
     const idempotencyKey = `subscription:${userId}:${key}`;
     const prior = await this.prisma.db.payment.findUnique({ where: { idempotencyKey } });
     if (prior) return this.payments.get(prior.id, userId);
+    await this.payments.ensureReady();
 
     const sub = await this.prisma.db.subscription.create({
       data: { userId, planId: plan.id, interval, priceMinor: price, currency: plan.currency, provider: this.payments.active().name, badgeKind },

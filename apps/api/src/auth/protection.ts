@@ -1,6 +1,5 @@
 import { Controller, Get, HttpCode, Injectable, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { STAFF_ROLES, type RoleKey } from '@faith/config';
 import { violationBody } from '@faith/validators';
 import type { z } from 'zod';
 import { AuditService } from '../core/platform.services';
@@ -17,6 +16,12 @@ const STRIKE_WINDOW_MS = 7 * 86_400_000;
 export const BLOCK_MS = 24 * 3_600_000;
 /** One key press can fire on key down and key up; within this gap it counts once. */
 const DEBOUNCE_MS = 5_000;
+
+/**
+ * Only a founder may capture FAITH: screenshots, screen recordings and shares of its windows,
+ * in the desktop app and in the browser. Everyone else, staff included, stays protected.
+ */
+export const mayCapture = (a: AuthContext) => a.roles.includes('super_admin');
 
 /**
  * Strikes for trying to capture protected video. A web page cannot see a screen recorder; it
@@ -36,9 +41,9 @@ export class ProtectionService {
     return { strikes: await this.strikes(a.user.id, a.user.contentBlockedUntil), limit: STRIKE_LIMIT };
   }
 
-  /** People never get strikes on their own videos, and staff never do. */
+  /** Founders never get strikes, and nobody does on their own videos. */
   private async exempt(a: AuthContext, contentId?: string) {
-    if (a.roles.some((r) => STAFF_ROLES.includes(r as RoleKey))) return true;
+    if (mayCapture(a)) return true;
     if (!contentId) return false;
     const [lesson, post] = await Promise.all([
       this.prisma.db.lesson.count({ where: { id: contentId, section: { course: { creatorId: a.user.id } } } }),
@@ -85,6 +90,12 @@ export class ProtectionController {
   @Get('status')
   status(@Auth() a: AuthContext) {
     return this.protection.status(a);
+  }
+
+  /** Whether this account may capture FAITH's windows; the desktop app asks after each sign-in. */
+  @Get('capture')
+  capture(@Auth() a: AuthContext) {
+    return { allowed: mayCapture(a) };
   }
 
   @Post('violations') @HttpCode(200) @RateLimit(30, 60)

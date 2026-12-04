@@ -158,6 +158,16 @@ export type FieldSpec = {
 
 const inputClass = fieldClass.input;
 
+/** Field names may be paths ("destination.cardNumber"): the form nests them, and so does the body. */
+const readPath = (o: Record<string, unknown>, path: string): unknown =>
+  path.split('.').reduce<unknown>((a, k) => (a && typeof a === 'object' ? (a as Record<string, unknown>)[k] : undefined), o);
+function writePath(o: Record<string, unknown>, path: string, v: unknown) {
+  const keys = path.split('.');
+  let cur = o;
+  for (const k of keys.slice(0, -1)) cur = (cur[k] ??= {}) as Record<string, unknown>;
+  cur[keys[keys.length - 1]!] = v;
+}
+
 function buildValue(f: FieldSpec, raw: unknown, all: Record<string, unknown>): unknown {
   if (f.type === 'money') {
     if (raw === '' || raw === undefined) return undefined;
@@ -194,7 +204,8 @@ export function AutoForm({ endpoint, method = 'POST', fields, submitLabel, extra
   async function submit(values: Record<string, unknown>) {
     let body: Record<string, unknown>;
     try {
-      body = { ...extra, ...Object.fromEntries(fields.map((f) => [f.name, buildValue(f, values[f.name], { ...extra, ...values })])) };
+      body = { ...extra };
+      for (const f of fields) writePath(body, f.name, buildValue(f, readPath(values, f.name), { ...extra, ...values }));
     } catch {
       toast.error(t('errors.invalid_amount'));
       return;

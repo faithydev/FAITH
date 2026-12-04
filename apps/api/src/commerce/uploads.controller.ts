@@ -65,9 +65,12 @@ function sniff(b: Buffer): Kind | null {
   return null;
 }
 
-/** `evidence` and `receipt` images are private: they can carry personal and bank details. */
-const PURPOSES = new Set(['product', 'image', 'evidence', 'campaign', 'lesson', 'app', 'receipt', 'post']);
-const PRIVATE_PURPOSES = new Set(['evidence', 'receipt']);
+/**
+ * `evidence`, `receipt`, `verification` and `entry` images are private: they can carry personal
+ * and bank details, ID documents, or an application's own files.
+ */
+const PURPOSES = new Set(['product', 'image', 'evidence', 'campaign', 'lesson', 'app', 'receipt', 'post', 'video', 'verification', 'entry', 'logo']);
+const PRIVATE_PURPOSES = new Set(['evidence', 'receipt', 'verification', 'entry']);
 
 @ApiTags('files')
 @Controller()

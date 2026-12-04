@@ -1,7 +1,7 @@
 /** Request contracts shared by the API (enforcement) and the web app (form feedback). */
 import { z } from 'zod';
 import { BASE_CURRENCIES, isSupportedCurrency } from '@faith/money';
-import { API_SCOPES, APP_PERMISSIONS, BADGE_KINDS, LOCALES, PERSONAS, WEBHOOK_EVENTS, WORKSPACES } from '@faith/config';
+import { API_SCOPES, APP_PERMISSIONS, BADGE_KINDS, INVITABLE_ROLES, LOCALES, PERSONAS, WEBHOOK_EVENTS, WORKSPACES } from '@faith/config';
 
 // --- Primitives -------------------------------------------------------------
 
@@ -17,6 +17,9 @@ export const shortText = z.string().trim().min(1).max(160);
 export const longText = z.string().trim().min(1).max(20_000);
 const httpsUrl = z.string().trim().url().max(2000).refine((u) => /^https?:\/\//i.test(u), 'invalid_url');
 const tags = z.array(z.string().trim().min(1).max(40)).max(20);
+/** Digits only, spaces and dashes removed: card, account and tax numbers. */
+const digits = (min: number, max: number) => z.string().trim().transform((v) => v.replace(/[\s-]/g, '')).pipe(z.string().regex(new RegExp(`^[0-9]{${min},${max}}$`), 'invalid_number'));
+const optionalText = (max: number) => z.string().trim().max(max).optional().nullable().transform((v) => (v ? v : null));
 
 export const pageQuery = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -35,7 +38,8 @@ export const registerBody = z.object({
   locale: z.enum(LOCALES).optional(),
 });
 export const loginBody = z.object({
-  email,
+  /** An email address, or the username a university gave its student. */
+  email: z.string().trim().toLowerCase().min(3).max(254),
   password: z.string().min(1).max(128),
   totp: z.string().trim().min(6).max(16).optional(),
 });
@@ -67,21 +71,62 @@ export const addRoleBody = z.object({ persona: z.enum(PERSONAS) });
 
 // --- Organizations ----------------------------------------------------------
 
-export const organizationBody = z.object({
+export const ORG_TYPES = ['BUSINESS', 'BRAND', 'AGENCY', 'STUDIO', 'UNIVERSITY', 'LEARNING_CENTER', 'NONPROFIT'] as const;
+/** Left out: unchanged (a partial update keeps it). Empty: cleared to null. */
+const brandText = (max: number) => z.string().trim().max(max).optional().nullable().transform((v) => (v === undefined ? undefined : v || null));
+const socialLinks = z.object({
+  telegram: brandText(200), instagram: brandText(200), youtube: brandText(200), linkedin: brandText(200), facebook: brandText(200), x: brandText(200),
+}).partial();
+/** Everything an organization shows about itself: its brand, its contacts, its legal identity. */
+export const orgBrandBody = z.object({
+  name: shortText.optional(),
+  legalName: brandText(200),
+  tagline: brandText(160),
+  about: brandText(4000),
+  logoKey: brandText(300),
+  coverKey: brandText(300),
+  email: z.union([z.literal(''), z.null(), email]).optional().transform((v) => (v === undefined ? undefined : v || null)),
+  phone: z.union([z.literal(''), z.null(), z.string().trim().regex(/^\+?[0-9 ()-]{7,20}$/, 'invalid_phone')]).optional().transform((v) => (v === undefined ? undefined : v || null)),
+  website: z.union([z.literal(''), z.null(), httpsUrl]).optional().transform((v) => (v === undefined ? undefined : v || null)),
+  country: brandText(60),
+  city: brandText(80),
+  address: brandText(300),
+  tin: z.union([z.literal(''), z.null(), digits(9, 14)]).optional().transform((v) => (v === undefined ? undefined : v || null)),
+  licenseNumber: brandText(80),
+  foundedYear: z.number().int().min(1800).max(2100).optional().nullable(),
+  socials: socialLinks.optional(),
+});
+export const organizationBody = orgBrandBody.extend({
   name: shortText,
-  type: z.enum(['BUSINESS', 'BRAND', 'AGENCY', 'STUDIO']),
-  country: z.string().trim().max(60).optional(),
-  website: httpsUrl.optional(),
-  about: z.string().trim().max(2000).optional(),
+  type: z.enum(ORG_TYPES),
 });
 export const orgMemberBody = z.object({
   email,
-  role: z.enum(['ADMIN', 'MANAGER', 'MEMBER']),
+  role: z.enum(['ADMIN', 'MANAGER', 'MEMBER', 'TEACHER']),
+  title: brandText(80),
+  department: brandText(120),
 });
+/** Kinds of document a person or an organization can send for verification. */
+export const DOCUMENT_KINDS = ['passport', 'id_card', 'selfie', 'license', 'registration', 'accreditation', 'tax', 'authority', 'other'] as const;
 export const verificationBody = z.object({
-  kind: z.enum(['SELLER', 'DEVELOPER', 'BRAND', 'IDENTITY']),
-  orgId: z.string().optional(),
+  kind: z.enum(['SELLER', 'DEVELOPER', 'BRAND', 'IDENTITY', 'ORGANIZATION']),
+  orgId: z.string().max(40).optional(),
   note: z.string().trim().max(2000).optional(),
+  /** What the documents say, typed by the sender, so the checks can compare the two. */
+  details: z.object({
+    fullName: brandText(160),
+    birthDate: z.union([z.literal(''), z.null(), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]).optional().transform((v) => (v ? v : null)),
+    documentNumber: brandText(40),
+    /** JShShIR (PINFL): 14 digits. */
+    pinfl: z.union([z.literal(''), z.null(), digits(14, 14)]).optional().transform((v) => (v ? v : null)),
+    documentExpiry: z.union([z.literal(''), z.null(), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]).optional().transform((v) => (v ? v : null)),
+    legalName: brandText(200),
+    tin: z.union([z.literal(''), z.null(), digits(9, 14)]).optional().transform((v) => (v ? v : null)),
+    licenseNumber: brandText(80),
+    signerName: brandText(160),
+    signerPosition: brandText(120),
+  }).partial().default({}),
+  documents: z.array(z.object({ kind: z.enum(DOCUMENT_KINDS), uploadId: z.string().min(1).max(40) })).max(10).default([]),
 });
 
 // --- Commerce ---------------------------------------------------------------
@@ -165,8 +210,6 @@ export const mockPaymentBody = z.object({ outcome: z.enum(['success', 'failure']
 
 // --- Direct payments (receipt) ------------------------------------------------
 
-const digits = (min: number, max: number) => z.string().trim().transform((v) => v.replace(/[\s-]/g, '')).pipe(z.string().regex(new RegExp(`^[0-9]{${min},${max}}$`), 'invalid_number'));
-const optionalText = (max: number) => z.string().trim().max(max).optional().nullable().transform((v) => (v ? v : null));
 
 /**
  * Where a store takes money directly: the seller's own card, or the bank account of their
@@ -218,10 +261,17 @@ export const refundDecisionBody = z.object({
   approve: z.boolean(),
   note: z.string().trim().max(1000).optional(),
 });
+/** Where FAITH sends a payout: a card in the earner's own name. */
+export const payoutDestination = z.object({
+  cardNumber: digits(16, 19),
+  cardHolder: z.string().trim().min(3).max(80),
+  bankName: optionalText(120),
+});
 export const payoutBody = z.object({
   accountKey: z.string().min(1).max(200),
   amountMinor: positiveMinor,
   idempotencyKey: z.string().min(8).max(100),
+  destination: payoutDestination,
 });
 export const payoutDecisionBody = z.object({
   decision: z.enum(['approve', 'reject', 'mark_paid']),
@@ -691,3 +741,137 @@ export const experimentStatusBody = z.object({ status: z.enum(['RUNNING', 'PAUSE
 export const feedbackBody = z.object({ rating: z.number().int().min(1).max(5), comment: z.string().trim().max(2000).optional() });
 export const ticketBody = z.object({ subject: shortText, body: z.string().trim().min(3).max(4000) });
 export const confirmBody = z.object({ confirm: z.literal(true) });
+
+// --- Staff and launch -------------------------------------------------------------
+
+export const staffInviteBody = z.object({
+  email,
+  roles: z.array(z.enum(INVITABLE_ROLES as unknown as [string, ...string[]])).min(1).max(6),
+  note: z.string().trim().max(300).optional(),
+});
+/** The phrase typed to wipe every account before launch. */
+export const LAUNCH_PHRASE = 'FAITH LAUNCH';
+export const launchResetBody = z.object({ phrase: z.literal(LAUNCH_PHRASE), confirm: z.literal(true) });
+/** FAITH's own card, where Pro and course payments are sent until a payment partner is connected. */
+export const transferAccountBody = z.object({
+  enabled: z.boolean(),
+  cardNumber: digits(16, 19),
+  cardHolder: z.string().trim().min(3).max(80),
+  bankName: optionalText(120),
+  note: optionalText(500),
+  confirm: z.literal(true),
+});
+
+// --- Campus ---------------------------------------------------------------------------
+
+export const domainBody = z.object({
+  domain: z.string().trim().toLowerCase().max(253).regex(/^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))+$/, 'invalid_domain'),
+});
+export const studentRow = z.object({
+  name: z.string().trim().min(2).max(80),
+  studentNumber: brandText(40),
+  department: brandText(120),
+  group: brandText(40),
+  email: z.union([z.literal(''), z.null(), email]).optional().transform((v) => (v ? v : null)),
+});
+export const studentsBody = z.object({ students: z.array(studentRow).min(1).max(300) });
+export const joinCodeBody = z.object({ code: z.string().trim().toUpperCase().min(6).max(16).regex(/^[A-Z0-9-]+$/) });
+export const memberUpdateBody = z.object({
+  role: z.enum(['ADMIN', 'MANAGER', 'MEMBER', 'TEACHER', 'STUDENT']).optional(),
+  studentNumber: brandText(40),
+  department: brandText(120),
+  group: brandText(40),
+  title: brandText(80),
+});
+export const FORM_FIELD_TYPES = ['text', 'textarea', 'email', 'phone', 'url', 'select', 'checkbox', 'number', 'date'] as const;
+export const formField = z.object({
+  key: z.string().trim().min(1).max(40).regex(/^[a-z0-9_]+$/),
+  label: z.string().trim().min(1).max(160),
+  type: z.enum(FORM_FIELD_TYPES),
+  required: z.boolean().default(false),
+  options: z.array(z.string().trim().min(1).max(80)).max(30).optional(),
+});
+const isoDate = z.union([z.literal(''), z.null(), z.string().datetime({ offset: true }), z.string().regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/)])
+  .optional().transform((v) => (v ? new Date(v) : null));
+export const orgPostBody = z.object({
+  kind: z.enum(['NEWS', 'EVENT', 'COMPETITION']),
+  title: shortText,
+  body: z.string().trim().min(1).max(20_000),
+  coverKey: brandText(300),
+  status: z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']).default('PUBLISHED'),
+  membersOnly: z.boolean().default(false),
+  startsAt: isoDate,
+  endsAt: isoDate,
+  location: brandText(200),
+  onlineUrl: z.union([z.literal(''), z.null(), httpsUrl]).optional().transform((v) => (v ? v : null)),
+  acceptEntries: z.boolean().default(false),
+  formFields: z.array(formField).max(25).default([]),
+  capacity: z.number().int().min(1).max(100_000).optional().nullable(),
+  applyBy: isoDate,
+  prize: brandText(300),
+});
+export const entryBody = z.object({
+  answers: z.record(z.string().max(40), z.union([z.string().max(4000), z.boolean(), z.number()])).default({}),
+  submissionUrl: z.union([z.literal(''), z.null(), httpsUrl]).optional().transform((v) => (v ? v : null)),
+  uploadId: z.string().max(40).optional(),
+});
+export const entryDecisionBody = z.object({
+  status: z.enum(['SUBMITTED', 'ACCEPTED', 'WAITLISTED', 'REJECTED']).optional(),
+  note: z.string().trim().max(1000).optional(),
+  score: z.number().int().min(0).max(1_000_000).optional().nullable(),
+  rank: z.number().int().min(1).max(10_000).optional().nullable(),
+});
+
+// --- Learning ------------------------------------------------------------------------
+
+export const quizBody = z.object({
+  passPct: z.number().int().min(1).max(100).default(60),
+  questions: z.array(z.object({
+    prompt: z.string().trim().min(1).max(1000),
+    options: z.array(z.string().trim().min(1).max(300)).min(2).max(8),
+    correct: z.array(z.number().int().min(0).max(7)).min(1).max(8),
+    explanation: z.string().trim().max(1000).optional().nullable(),
+  }).refine((q) => q.correct.every((i) => i < q.options.length), { message: 'invalid_answer', path: ['correct'] })).min(1).max(50),
+});
+export const quizAttemptBody = z.object({ answers: z.record(z.string().max(40), z.array(z.number().int().min(0).max(7)).max(8)) });
+/** The player's heartbeat: seconds played since the last one, and where it is now. */
+export const lessonBeatBody = z.object({
+  seconds: z.number().int().min(0).max(120),
+  positionSec: z.number().int().min(0).max(86_400),
+  durationSec: z.number().int().min(1).max(86_400).optional(),
+});
+export const courseOrgBody = z.object({ orgId: z.string().max(40).nullable(), membersFree: z.boolean() });
+
+// --- Video ------------------------------------------------------------------------------
+
+export const videoBody = z.object({
+  uploadId: z.string().min(1).max(40),
+  title: shortText,
+  description: z.string().trim().max(5000).optional(),
+  visibility: z.enum(['PUBLIC', 'UNLISTED', 'MEMBERS']).default('PUBLIC'),
+  orgId: z.string().max(40).optional().nullable(),
+  thumbUploadId: z.string().max(40).optional().nullable(),
+});
+export const videoUpdateBody = z.object({
+  title: shortText.optional(),
+  description: z.string().trim().max(5000).optional(),
+  visibility: z.enum(['PUBLIC', 'UNLISTED', 'MEMBERS']).optional(),
+});
+
+// --- Support chat ---------------------------------------------------------------------
+
+export const supportStartBody = z.object({
+  message: z.string().trim().min(1).max(2000).optional(),
+  name: z.string().trim().max(80).optional(),
+  contact: z.string().trim().max(160).optional(),
+  locale: z.enum(LOCALES).optional(),
+  /** A visitor without an account: a random secret their browser keeps. */
+  guestSecret: z.string().min(24).max(100).optional(),
+});
+export const supportMessageBody = z.object({
+  body: z.string().trim().min(1).max(2000),
+  guestSecret: z.string().min(24).max(100).optional(),
+});
+export const supportGuestBody = z.object({ guestSecret: z.string().min(24).max(100).optional() });
+export const supportAssignBody = z.object({ agentId: z.string().min(1).max(40) });
+export const supportRateBody = z.object({ rating: z.number().int().min(1).max(5), guestSecret: z.string().min(24).max(100).optional() });

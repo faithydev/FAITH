@@ -35,6 +35,13 @@ export default async function SettingsPage() {
         </div>
         {!me.pro && <LinkButton href="/app/billing" variant="primary" size="sm" arrow>{t('app.badge.getPro')}</LinkButton>}
       </Card>
+      <Card className="mb-6 flex flex-wrap items-center gap-4 p-5" data-testid="identity-card">
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-lg font-semibold">{t('campus.identity.title')}</p>
+          <p className="text-sm text-muted">{t('campus.identity.cardBody')}</p>
+        </div>
+        <LinkButton href="/app/settings/verification" variant="secondary" size="sm" arrow>{t('campus.identity.open')}</LinkButton>
+      </Card>
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="p-5">
           <SectionTitle title={t('app.settings.profile')} />

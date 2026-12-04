@@ -70,6 +70,11 @@ export class TestApp {
     return new URL(/https?:\S+/.exec(mail.text)![0]).searchParams.get('token')!;
   }
 
+  /** Marks a person's identity as checked, which payouts require. */
+  async verifyIdentity(userId: string) {
+    await this.db.verificationRequest.create({ data: { userId, kind: 'IDENTITY', status: 'APPROVED', decidedAt: new Date(), evidence: {} } });
+  }
+
   async makeStaff(userId: string, role: (typeof ROLE_KEYS)[number]) {
     const r = await this.db.role.findUniqueOrThrow({ where: { key: role } });
     await this.db.userRole.create({ data: { userId, roleId: r.id } });
@@ -85,6 +90,9 @@ export class TestApp {
     }, 0n);
   }
 }
+
+/** Where a payout goes. */
+export const payoutCard = { cardNumber: '8600123412341234', cardHolder: 'Test Person' };
 
 /** A tiny valid PNG, ZIP and PDF, so uploads pass magic-byte sniffing. */
 export const fixtures = {

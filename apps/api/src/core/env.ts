@@ -39,7 +39,11 @@ const schema = z.object({
   APP_ENCRYPTION_KEY: secret,
   DOWNLOAD_SIGNING_SECRET: secret,
   MOCK_PAYMENT_WEBHOOK_SECRET: secret,
-  PAYMENT_PROVIDER: z.enum(['mock', 'click', 'payme', 'stripe']).default('mock'),
+  /**
+   * `transfer`: the payer sends money to FAITH's own card (set in the admin console), uploads the
+   * receipt, and FAITH's staff confirm it. Used until a payment partner (Click, Payme) is connected.
+   */
+  PAYMENT_PROVIDER: z.enum(['mock', 'transfer', 'click', 'payme', 'stripe']).default('mock'),
   ALLOW_MOCK_PAYMENTS: bool,
   CLICK_MERCHANT_ID: z.string().optional(),
   CLICK_SECRET_KEY: z.string().optional(),

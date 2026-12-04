@@ -4,17 +4,22 @@ import { ProtectedVideo } from '@/components/courses/protected-video';
 import { Approx } from '@/components/money/currency';
 import { ActionButton } from '@/components/ui/client';
 import { Badge, Breadcrumbs, Card, LinkButton, SectionTitle, cx } from '@/components/ui/primitives';
-import { api, getMe, publicApi } from '@/lib/api';
+import { api, getMe, mayCapture, publicApi } from '@/lib/api';
 import { ApiError } from '@/lib/errors';
 import { money } from '@/lib/format';
-import { CheckCircle2, Lock, PlayCircle } from 'lucide-react';
+import { CheckCircle2, ClipboardCheck, Lock, PlayCircle } from 'lucide-react';
+import { OrgLogo } from '@/components/campus/cards';
+import { Link } from '@/i18n/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { recordMetadata } from '@/lib/meta';
 
-type Lesson = { id: string; title: string; durationSec: number | null; isPreview: boolean; completed: boolean; locked: boolean; body: string | null; hasVideo: boolean; drm?: boolean };
+type Lesson = { id: string; title: string; durationSec: number | null; isPreview: boolean; completed: boolean; locked: boolean; body: string | null; hasVideo: boolean; drm?: boolean; hasQuiz?: boolean };
 type Course = {
   slug: string; title: string; summary: string; level: string; access: boolean; enrolled: boolean; completedAt: string | null;
+  /** How the viewer got in: their own purchase, enrollment, membership of the organization, or teaching it. */
+  accessBy?: string | null; membersFree?: boolean;
+  org?: { name: string; slug: string; logoKey: string | null } | null;
   creator: { profile: { displayName: string } | null };
   product: { slug: string; priceFromMinor: string; currency: string } | null;
   sections: { id: string; title: string; lessons: Lesson[] }[];
@@ -38,7 +43,11 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
       <Breadcrumbs label={t('common.breadcrumbs')} items={[{ label: t('courses.title'), href: '/courses' }, { label: c.title }]} />
-      <p className="text-sm text-muted">{c.creator.profile?.displayName}</p>
+      <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+        {c.creator.profile?.displayName}
+        {c.org && <Link href={`/orgs/${c.org.slug}`} className="inline-flex items-center gap-1.5 hover:text-ink"><OrgLogo name={c.org.name} logoKey={c.org.logoKey} size={20} className="rounded-md" />{c.org.name}</Link>}
+        {c.org && c.membersFree && <Badge tone="positive">{t('campus.freeForMembers')}</Badge>}
+      </p>
       <h1 className="tracking-display mt-1 text-3xl font-semibold sm:text-4xl">{c.title}</h1>
       <p className="mt-2 text-muted">{c.summary}</p>
       <div className="mt-3 flex items-center gap-2"><Badge>{t(`courses.levels.${c.level}`)}</Badge>{c.completedAt && <Badge tone="positive">{t('courses.completed')}</Badge>}</div>
@@ -72,11 +81,17 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
                       <IntlScope ns={['courses', 'protect']}>
                         {l.drm
                           ? <DrmPlayer endpoint={`/lessons/${l.id}/playback`} contentId={l.id} />
-                          : <ProtectedVideo src={`/api/v1/lessons/${l.id}/stream`} contentId={l.id} viewer={viewer} protect={!l.isPreview} />}
+                          : <ProtectedVideo src={`/api/v1/lessons/${l.id}/stream`} contentId={l.id} viewer={viewer} protect={!l.isPreview} capture={mayCapture(me)} beat={!!me && c.access} />}
                       </IntlScope>
                     )}
                     {l.body && <p className="mt-3 text-sm leading-relaxed whitespace-pre-wrap text-muted">{l.body}</p>}
-                    {!l.locked && c.access && !l.completed && me && <div className="mt-3"><ActionButton endpoint={`/lessons/${l.id}/complete`} label={t('courses.markDone')} /></div>}
+                    {!l.locked && c.access && me && (l.hasQuiz || !l.completed) && (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {l.hasQuiz && <LinkButton href={`/app/learn/${l.id}/quiz?course=${c.slug}`} size="sm" variant={l.completed ? 'secondary' : 'primary'}><ClipboardCheck size={14} />{t('campus.quiz.take')}</LinkButton>}
+                        {/* With a test, passing it is what completes the lesson. */}
+                        {!l.completed && !l.hasQuiz && <ActionButton endpoint={`/lessons/${l.id}/complete`} label={t('courses.markDone')} />}
+                      </div>
+                    )}
                   </details>
                 </li>
               ))}

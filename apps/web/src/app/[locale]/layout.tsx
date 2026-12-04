@@ -6,6 +6,7 @@ import '@fontsource-variable/google-sans-flex/opsz.css';
 import '../globals.css';
 import { NavProgress, PointerFx } from '@/components/motion/fx';
 import { Toaster } from '@/components/ui/client';
+import { SupportWidget } from '@/components/support/widget';
 import { routing } from '@/i18n/routing';
 import { RTL_LOCALES, Locale } from '@faith/config';
 import type { Metadata, Viewport } from 'next';
@@ -42,7 +43,7 @@ const themeScript = `(function(){try{var s=localStorage.getItem('faith-theme');d
 /** Same moment: motion follows the system's reduce-motion setting unless the visitor chose otherwise. */
 const motionScript = `(function(){var m='auto';try{var v=localStorage.getItem('faith-motion');if(v==='on'||v==='off')m=v}catch(e){}var os=window.matchMedia('(prefers-reduced-motion: reduce)').matches;var r=document.documentElement;r.dataset.motion=m;r.dataset.reduced=String(m==='off'||(m==='auto'&&os))})()`;
 
-const CLIENT_NAMESPACES = ['common', 'errors', 'status', 'nav', 'currency'] as const;
+const CLIENT_NAMESPACES = ['common', 'errors', 'status', 'nav', 'currency', 'support'] as const;
 
 export default async function LocaleLayout({ children, params }: { children: ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -63,6 +64,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
           <PointerFx />
           <CurrencyProvider display={display} rates={rates?.rates ?? {}} asOf={rates?.asOf ?? null}>{children}</CurrencyProvider>
           <Toaster />
+          <SupportWidget />
         </NextIntlClientProvider>
       </body>
     </html>

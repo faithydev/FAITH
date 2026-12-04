@@ -27,7 +27,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
       <div className="w-full max-w-md">
         <div className="mb-6 flex justify-center"><FaithLogo /></div>
         <Card className="p-6">
-          <h1 className="text-xl font-semibold">{t('directPay.title')}</h1>
+          <h1 className="text-xl font-semibold">{p.to === 'faith' ? t('directPay.faith.title') : t('directPay.title')}</h1>
           <p className="mt-1 text-sm text-muted">{p.order.titles.join(', ')}</p>
           <dl className="mt-5 flex items-baseline justify-between border-t border-line pt-4">
             <dt className="text-sm text-muted">{t('directPay.toPay', { number: p.order.number })}</dt>

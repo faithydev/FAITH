@@ -1,14 +1,14 @@
 import { RemoveOthers } from '@/components/admin/remove-others';
 import { ActionButton, FormDialog } from '@/components/ui/client';
-import { Badge, Button, DataTable, fieldClass, ExportLink, PageHeader, Pagination, SectionTitle, StatusBadge } from '@/components/ui/primitives';
+import { Badge, Button, DataTable, fieldClass, ExportLink, LinkButton, PageHeader, Pagination, SectionTitle, StatusBadge } from '@/components/ui/primitives';
 import { VerifiedBadge } from '@/components/ui/verified-badge';
 import { api } from '@/lib/api';
 import { pageContext } from '@/lib/page';
 import type { Paged } from '@/lib/types';
 
 type UserRow = { id: string; email: string; status: string; createdAt: string; contentBlockedUntil: string | null; profile: { displayName: string } | null; roles: { role: { key: string } }[] };
-type Verification = { id: string; kind: string; createdAt: string; user: { email: string; profile: { displayName: string } | null }; org: { name: string } | null };
-const STAFF = ['moderator', 'finance', 'support', 'admin'];
+type Verification = { id: string };
+const STAFF = ['super_support', 'dispatcher', 'support', 'moderator', 'finance', 'admin'];
 type BadgeRow = { userId: string; kind: string; status: string; grantAt: string; user: { email: string; profile: { displayName: string } | null } };
 
 export default async function AdminUsers({ searchParams }: { searchParams: Promise<{ q?: string; page?: string }> }) {
@@ -49,21 +49,12 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
           </ul>
         )}
       </section>
+      {/* Documents are reviewed with their checks and files on their own page. */}
       {verifications.length > 0 && (
-        <section className="mb-8">
-          <SectionTitle title={t('admin.verifications')} />
-          <ul className="card divide-y divide-line">
-            {verifications.map((v) => (
-              <li key={v.id} className="flex flex-wrap items-center justify-between gap-3 p-3.5 text-sm">
-                <span><span className="font-medium">{v.user.profile?.displayName}</span> <Badge>{t(`admin.verificationKinds.${v.kind}`)}</Badge><span className="block text-xs text-muted">{d(v.createdAt)}</span></span>
-                <span className="flex gap-2">
-                  <ActionButton endpoint={`/admin/verifications/${v.id}/decide`} body={{ approve: false }} label={t('common.reject')} />
-                  <ActionButton endpoint={`/admin/verifications/${v.id}/decide`} body={{ approve: true }} label={t('common.approve')} variant="primary" />
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <p className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warning/40 p-4 text-sm">
+          {t('admin.verify.waiting', { n: verifications.length })}
+          <LinkButton href="/admin/verifications" size="sm">{t('admin.verify.open')}</LinkButton>
+        </p>
       )}
       <form role="search" className="mb-4 flex gap-2">
         <input type="search" name="q" defaultValue={q} aria-label={t('nav.search')} placeholder={t('admin.searchUsers')} className={fieldClass.input} />

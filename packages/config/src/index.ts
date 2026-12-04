@@ -36,6 +36,8 @@ export const SETTING_KEYS = {
   defaultCurrency: 'finance.defaultCurrency',
   /** One device per account: a new sign-in ends the others. Staff accounts are exempt. */
   singleDevice: 'security.singleDevice',
+  /** Where payers send money that goes to FAITH itself (Pro, courses): { enabled, cardNumber, cardHolder, bankName, note }. */
+  transferAccount: 'payments.transferAccount',
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -48,13 +50,14 @@ export const PERSONAS = [
 export type Persona = (typeof PERSONAS)[number];
 
 export const WORKSPACES = [
-  'buyer', 'seller', 'creator', 'work', 'freelance', 'brand', 'developer', 'admin',
+  'buyer', 'seller', 'creator', 'work', 'freelance', 'brand', 'developer', 'campus', 'admin',
 ] as const;
 export type Workspace = (typeof WORKSPACES)[number];
 
 export const ROLE_KEYS = [
   'customer', 'job_seeker', 'freelancer', 'seller', 'creator', 'developer', 'brand',
-  'business_owner', 'moderator', 'finance', 'support', 'admin', 'super_admin',
+  'business_owner', 'university', 'educator', 'student',
+  'moderator', 'finance', 'support', 'dispatcher', 'super_support', 'admin', 'super_admin',
 ] as const;
 export type RoleKey = (typeof ROLE_KEYS)[number];
 
@@ -78,9 +81,14 @@ export const ROLE_WORKSPACES: Partial<Record<RoleKey, Workspace[]>> = {
   developer: ['developer'],
   brand: ['brand'],
   business_owner: ['seller', 'brand'],
+  university: ['campus', 'creator', 'seller'],
+  educator: ['campus', 'creator'],
+  student: ['campus'],
   moderator: ['admin'],
   finance: ['admin'],
   support: ['admin'],
+  dispatcher: ['admin'],
+  super_support: ['admin'],
   admin: ['admin'],
   super_admin: ['admin'],
 };
@@ -89,7 +97,19 @@ export const ROLE_WORKSPACES: Partial<Record<RoleKey, Workspace[]>> = {
 export const SELF_ASSIGNABLE_ROLES: readonly RoleKey[] = [
   'customer', 'job_seeker', 'freelancer', 'seller', 'creator', 'developer', 'brand', 'business_owner',
 ];
-export const STAFF_ROLES: readonly RoleKey[] = ['moderator', 'finance', 'support', 'admin', 'super_admin'];
+export const STAFF_ROLES: readonly RoleKey[] = ['moderator', 'finance', 'support', 'dispatcher', 'super_support', 'admin', 'super_admin'];
+/** Staff roles a founder may promise to an email address before its owner signs up. */
+export const INVITABLE_ROLES: readonly RoleKey[] = ['super_support', 'dispatcher', 'support', 'moderator', 'finance', 'admin'];
+
+/**
+ * Roles that come with a verified organization rather than with Pro: the university's own
+ * account, its teachers and its students. Nobody can give them to themselves; they are granted
+ * when FAITH verifies the organization, or by that organization for its own people.
+ */
+export const CAMPUS_ROLES: readonly RoleKey[] = ['university', 'educator', 'student'];
+
+/** Kinds of organization that run a campus (students, teachers, courses, news and events). */
+export const CAMPUS_ORG_TYPES = ['UNIVERSITY', 'LEARNING_CENTER'] as const;
 
 /**
  * "FAITH Verified" badges. A Pro subscriber picks exactly one role at checkout; that role is
@@ -136,6 +156,13 @@ export const PERMISSIONS = [
   'admin.flags.write',
   'admin.audit.read',
   'admin.support',
+  'admin.support.chat',
+  'admin.support.dispatch',
+  'admin.payments.confirm',
+  'admin.staff.invite',
+  'admin.launch.reset',
+  'org.manage',
+  'org.teach',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -149,10 +176,17 @@ export const ROLE_PERMISSIONS: Record<RoleKey, readonly Permission[]> = {
   developer: ['app.manage', 'apikey.manage', 'webhook.manage', 'payout.request'],
   brand: ['campaign.manage', 'job.post'],
   business_owner: ['store.manage', 'product.manage', 'order.sell.read', 'refund.manage', 'payout.request', 'campaign.manage', 'job.post'],
+  university: ['org.manage', 'org.teach', 'course.manage', 'community.manage', 'store.manage', 'product.manage', 'order.sell.read', 'refund.manage', 'payout.request', 'job.post'],
+  educator: ['org.teach', 'course.manage', 'community.manage'],
+  student: ['marketplace.buy'],
   moderator: [...STAFF_BASE, 'admin.users.read', 'admin.marketplace.moderate', 'admin.rewards.moderate', 'admin.jobs.moderate', 'admin.apps.review', 'admin.ads.moderate', 'admin.verification.review'],
-  finance: [...STAFF_BASE, 'admin.finance.read', 'admin.finance.write', 'admin.audit.read'],
-  support: [...STAFF_BASE, 'admin.users.read', 'admin.support'],
-  admin: [...STAFF_BASE, 'admin.users.read', 'admin.users.write', 'admin.marketplace.moderate', 'admin.rewards.moderate', 'admin.jobs.moderate', 'admin.apps.review', 'admin.ads.moderate', 'admin.verification.review', 'admin.finance.read', 'admin.settings.write', 'admin.flags.write', 'admin.audit.read', 'admin.support'],
+  finance: [...STAFF_BASE, 'admin.finance.read', 'admin.finance.write', 'admin.audit.read', 'admin.payments.confirm'],
+  support: [...STAFF_BASE, 'admin.users.read', 'admin.support', 'admin.support.chat'],
+  /** Online dispatcher: watches the live support queue and hands each chat to the right person. */
+  dispatcher: [...STAFF_BASE, 'admin.users.read', 'admin.support', 'admin.support.chat', 'admin.support.dispatch'],
+  /** Support lead: every support tool, plus document checks and confirming transfers to FAITH. */
+  super_support: [...STAFF_BASE, 'admin.users.read', 'admin.support', 'admin.support.chat', 'admin.support.dispatch', 'admin.verification.review', 'admin.payments.confirm', 'admin.finance.read', 'admin.marketplace.moderate', 'admin.audit.read'],
+  admin: [...STAFF_BASE, 'admin.users.read', 'admin.users.write', 'admin.marketplace.moderate', 'admin.rewards.moderate', 'admin.jobs.moderate', 'admin.apps.review', 'admin.ads.moderate', 'admin.verification.review', 'admin.finance.read', 'admin.settings.write', 'admin.flags.write', 'admin.audit.read', 'admin.support', 'admin.support.chat', 'admin.support.dispatch', 'admin.payments.confirm'],
   super_admin: [...PERMISSIONS.filter((p) => p.startsWith('admin.'))],
 };
 

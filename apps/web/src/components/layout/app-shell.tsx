@@ -5,6 +5,7 @@ import {
   BarChart3, Bell, BookOpen, Bot, Briefcase, Code2, CreditCard, FileCheck2, FolderKanban, Heart, KeyRound, Layers, Library,
   LayoutDashboard, Megaphone, MessageSquare, Package, Plus, Receipt, ScrollText, Search, Settings, ShieldCheck, Sparkles, Store,
   Users, Wallet, Webhook, Workflow, type LucideIcon, FlaskConical, LifeBuoy, Gavel, Radio, Video,
+  BadgeCheck, Clapperboard, GraduationCap, Headset, Landmark, Newspaper, UserCog,
 } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -48,6 +49,10 @@ const WORKSPACE_ITEMS: Record<string, Item[]> = {
     { href: '/app/brand/analytics', key: 'analytics', icon: BarChart3 }, { href: '/app/brand/budget', key: 'budget', icon: Wallet },
     { href: '/app/brand/hiring', key: 'hiring', icon: Briefcase },
   ],
+  campus: [
+    { href: '/app/campus', key: 'overview', icon: GraduationCap, exact: true }, { href: '/app/library', key: 'library', icon: Library },
+    { href: '/news', key: 'news', icon: Newspaper }, { href: '/app/orders', key: 'orders', icon: Receipt },
+  ],
   developer: [
     { href: '/app/developer', key: 'overview', icon: LayoutDashboard, exact: true }, { href: '/app/developer/apps', key: 'apps', icon: Code2 },
     { href: '/app/developer/keys', key: 'keys', icon: KeyRound }, { href: '/app/developer/webhooks', key: 'webhooks', icon: Webhook },
@@ -57,6 +62,7 @@ const WORKSPACE_ITEMS: Record<string, Item[]> = {
 
 const SHARED: Item[] = [
   { href: '/app/messages', key: 'messages', icon: MessageSquare }, { href: '/app/meetings', key: 'meetings', icon: Video },
+  { href: '/app/campus', key: 'campus', icon: GraduationCap }, { href: '/app/videos', key: 'videos', icon: Clapperboard },
   { href: '/app/notifications', key: 'notifications', icon: Bell },
   { href: '/app/ai', key: 'ai', icon: Sparkles }, { href: '/app/automations', key: 'automations', icon: Workflow },
   { href: '/app/billing', key: 'billing', icon: CreditCard }, { href: '/app/settings', key: 'settings', icon: Settings },
@@ -65,12 +71,17 @@ const SHARED: Item[] = [
 const ADMIN_ITEMS: (Item & { permission: string })[] = [
   { href: '/admin', key: 'overview', icon: LayoutDashboard, exact: true, permission: 'admin.finance.read' },
   { href: '/admin/users', key: 'users', icon: Users, permission: 'admin.users.read' },
+  { href: '/admin/verifications', key: 'verifications', icon: BadgeCheck, permission: 'admin.verification.review' },
+  { href: '/admin/payments', key: 'payments', icon: Landmark, permission: 'admin.payments.confirm' },
+  { href: '/admin/support/chats', key: 'chats', icon: Headset, permission: 'admin.support.chat' },
   { href: '/admin/marketplace', key: 'marketplace', icon: Store, permission: 'admin.marketplace.moderate' },
   { href: '/admin/rewards', key: 'rewards', icon: Megaphone, permission: 'admin.rewards.moderate' },
   { href: '/admin/finance', key: 'finance', icon: Wallet, permission: 'admin.finance.read' },
   { href: '/admin/apps', key: 'apps', icon: Code2, permission: 'admin.apps.review' },
   { href: '/admin/moderation', key: 'moderation', icon: Gavel, permission: 'admin.jobs.moderate' },
-  { href: '/admin/support', key: 'support', icon: LifeBuoy, permission: 'admin.support' },
+  { href: '/admin/support', key: 'support', icon: LifeBuoy, permission: 'admin.support', exact: true },
+  { href: '/admin/videos', key: 'videos', icon: Clapperboard, permission: 'admin.marketplace.moderate' },
+  { href: '/admin/staff', key: 'staff', icon: UserCog, permission: 'admin.staff.invite' },
   { href: '/admin/settings', key: 'settings', icon: Settings, permission: 'admin.settings.write' },
   { href: '/admin/lab', key: 'lab', icon: FlaskConical, permission: 'admin.flags.write' },
   { href: '/admin/audit', key: 'audit', icon: ScrollText, permission: 'admin.audit.read' },
@@ -140,7 +151,7 @@ export async function AppShell({ me, children }: { me: Me; children: ReactNode }
         </ul>
         <p className="eyebrow mt-5 mb-1.5 px-2.5">{t('nav.tools')}</p>
         <ul className="space-y-0.5">
-          {SHARED.map((i) => <li key={i.href}><SidebarLink href={i.href} label={t(`nav.items.${i.key}`)} icon={<i.icon size={16} strokeWidth={1.6} />} /></li>)}
+          {SHARED.filter((s) => !items.some((i) => i.href === s.href)).map((i) => <li key={i.href}><SidebarLink href={i.href} label={t(`nav.items.${i.key}`)} icon={<i.icon size={16} strokeWidth={1.6} />} /></li>)}
         </ul>
       </nav>
       {me.plan.key === 'free' && (

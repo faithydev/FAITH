@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { SETTING_KEYS } from '@faith/config';
 import type { Payment, PaymentPurpose } from '@faith/database';
 import { Prisma } from '@faith/database';
 import { randomUUID } from 'node:crypto';
@@ -12,6 +13,8 @@ export type PaymentHandler = {
   succeeded(tx: Tx, payment: Payment): Promise<void>;
   failed?(tx: Tx, payment: Payment): Promise<void>;
 };
+
+export type TransferAccount = { enabled: boolean; cardNumber: string; cardHolder: string; bankName?: string | null; note?: string | null };
 
 export type StartPayment = {
   purpose: PaymentPurpose;
@@ -57,13 +60,32 @@ export class PaymentsService {
     };
   }
 
+  /** FAITH's own card for transfers, or null while it is not set up or switched off. */
+  async transferAccount(): Promise<TransferAccount | null> {
+    const row = await this.prisma.db.platformSetting.findUnique({ where: { key: SETTING_KEYS.transferAccount } });
+    const v = row?.value as TransferAccount | null | undefined;
+    return v && v.enabled && v.cardNumber ? v : null;
+  }
+
+  /**
+   * Fails when a payment could not start now: no such provider, or a transfer with nowhere to send
+   * the money yet. Checkouts call it before they create anything, so an attempt that cannot be paid
+   * leaves no order, subscription or spent discount behind.
+   */
+  async ensureReady(providerName?: string) {
+    const provider = providerName ? this.providers.get(providerName) : this.active();
+    if (!provider) throw conflict('PAYMENT_PROVIDER_UNAVAILABLE');
+    // Nobody is sent to pay before there is somewhere to send the money.
+    if (provider.name === 'transfer' && !(await this.transferAccount())) throw conflict('TRANSFER_NOT_CONFIGURED');
+    return provider;
+  }
+
   /** Same idempotency key returns the same payment: a retry cannot charge twice. */
   async start(input: StartPayment) {
     const existing = await this.prisma.db.payment.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
     if (existing) return this.describe(existing);
 
-    const provider = input.provider ? this.providers.get(input.provider) : this.active();
-    if (!provider) throw conflict('PAYMENT_PROVIDER_UNAVAILABLE');
+    const provider = await this.ensureReady(input.provider);
     const id = randomUUID();
     const created = await provider.createPayment({
       paymentId: id, amountMinor: input.amountMinor, currency: input.currency, description: input.description,
@@ -85,7 +107,7 @@ export class PaymentsService {
       provider: p.provider, simulated: !this.providers.get(p.provider)?.capabilities().live,
       redirectUrl: p.status !== 'PENDING' ? null
         : p.provider === 'mock' ? `/checkout/simulator/${p.id}`
-        : p.provider === 'receipt' ? `/checkout/receipt/${p.id}` : null,
+        : p.provider === 'receipt' || p.provider === 'transfer' ? `/checkout/receipt/${p.id}` : null,
     };
   }
 
@@ -160,7 +182,7 @@ export class PaymentsService {
     const locked = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "Payment" WHERE "id" = ${paymentId} FOR UPDATE`;
     if (!locked[0]) throw notFound('PAYMENT_NOT_FOUND');
     const payment = await tx.payment.findUniqueOrThrow({ where: { id: paymentId } });
-    if (payment.provider !== 'receipt') throw conflict('NOT_A_DIRECT_PAYMENT');
+    if (payment.provider !== 'receipt' && payment.provider !== 'transfer') throw conflict('NOT_A_DIRECT_PAYMENT');
     if (payment.status !== 'PENDING') return false;
     await this.apply(tx, payment, {
       eventId: `confirm:${payment.id}`, type: 'payment.succeeded', providerRef: payment.providerRef,

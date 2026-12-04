@@ -99,6 +99,32 @@ export class ReceiptProvider implements PaymentProvider {
 }
 
 /**
+ * Transfer to FAITH's own card, for money that belongs to the platform first (Pro, and courses and
+ * products FAITH sells on a seller's behalf). The payer uploads the receipt and FAITH's staff
+ * confirm it; the seller's share then waits in their balance until they withdraw it.
+ */
+export class TransferProvider implements PaymentProvider {
+  readonly name = 'transfer';
+
+  capabilities(): ProviderCapabilities {
+    return { live: true, label: 'Transfer to FAITH, confirmed by receipt', splitPayments: false, refunds: true, payouts: true };
+  }
+
+  async createPayment(input: CreatePaymentInput): Promise<CreatedPayment> {
+    return { providerRef: `trf_${randomUUID()}`, redirectUrl: `/checkout/receipt/${input.paymentId}` };
+  }
+
+  parseWebhook(): NormalizedEvent {
+    throw new Error('transfer payments have no webhook');
+  }
+
+  /** FAITH sends the money back itself, by the same card, once the refund is approved. */
+  async refund() {
+    return { status: 'succeeded' as const };
+  }
+}
+
+/**
  * Placeholder for a partner FAITH has no verified integration with. It declares itself not
  * live and refuses every operation, so a misconfiguration can never look like a real charge.
  */
@@ -131,6 +157,7 @@ export function buildProviders(): Map<string, PaymentProvider> {
     new DisabledProvider('payme', !!(env.PAYME_MERCHANT_ID && env.PAYME_SECRET_KEY)),
     new DisabledProvider('stripe', !!env.STRIPE_SECRET_KEY),
     new ReceiptProvider(),
+    new TransferProvider(),
   ];
   if (env.PAYMENT_PROVIDER === 'mock' && env.ALLOW_MOCK_PAYMENTS) providers.push(new MockPaymentProvider());
   return new Map(providers.map((p) => [p.name, p]));

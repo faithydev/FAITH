@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { normalizeContentUrl } from '../src/rewards/verification';
-import { buy, createStoreWithProduct, fixtures, TestApp } from './harness';
+import { buy, createStoreWithProduct, fixtures, payoutCard, TestApp } from './harness';
 
 const t = new TestApp();
 beforeAll(() => t.start());
@@ -689,11 +689,15 @@ describe('administration', () => {
     const accountKey = `store:${store.id}:payable:USD`;
 
     const rival = await t.signUp(['sell']);
-    await rival.agent.post('/v1/payouts').send({ accountKey, amountMinor: '100', idempotencyKey: t.unique('key') }).expect(404);
-    const over = await creator.agent.post('/v1/payouts').send({ accountKey, amountMinor: '999999', idempotencyKey: t.unique('key') });
+    await rival.agent.post('/v1/payouts').send({ accountKey, amountMinor: '100', idempotencyKey: t.unique('key'), destination: payoutCard }).expect(404);
+    // Unverified, the owner cannot take money out either.
+    const unverified = await creator.agent.post('/v1/payouts').send({ accountKey, amountMinor: '100', idempotencyKey: t.unique('key'), destination: payoutCard }).expect(403);
+    expect(unverified.body.error.code).toBe('VERIFICATION_REQUIRED');
+    await t.verifyIdentity(creator.id);
+    const over = await creator.agent.post('/v1/payouts').send({ accountKey, amountMinor: '999999', idempotencyKey: t.unique('key'), destination: payoutCard });
     expect(over.body.error.code).toBe('INSUFFICIENT_BALANCE');
 
-    const race = await Promise.all(Array.from({ length: 4 }, (_, i) => creator.agent.post('/v1/payouts').send({ accountKey, amountMinor: '9000', idempotencyKey: `race-key-${i}-${store.id}` })));
+    const race = await Promise.all(Array.from({ length: 4 }, (_, i) => creator.agent.post('/v1/payouts').send({ accountKey, amountMinor: '9000', idempotencyKey: `race-key-${i}-${store.id}`, destination: payoutCard })));
     expect(race.filter((r) => r.status === 201)).toHaveLength(1);
     expect(await t.ledgerBalance(accountKey)).toBe(650n);
 

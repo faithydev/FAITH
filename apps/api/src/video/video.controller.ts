@@ -1,0 +1,73 @@
+import { Controller, Delete, Get, HttpCode, Param, Patch, Post, Req, Res } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { pageQuery, videoBody, videoUpdateBody } from '@faith/validators';
+import type { Request, Response } from 'express';
+import { z } from 'zod';
+import { Auth, AuthContext, OptionalAuth, Public, RequirePermission } from '../auth/context';
+import { StorageService } from '../core/adapters';
+import { forbidden } from '../core/errors';
+import { RateLimit } from '../core/rate-limit';
+import { isPlayerRequest, pipeVideo } from '../core/video-stream';
+import { QEnum, QText, ZBody, ZQuery } from '../core/zod';
+import { VideoService } from './video.service';
+
+const moderateBody = z.object({ status: z.enum(['VISIBLE', 'HIDDEN', 'REMOVED']) });
+
+@ApiTags('video')
+@Controller()
+export class VideoController {
+  constructor(private readonly videos: VideoService, private readonly storage: StorageService) {}
+
+  @Public() @Get('videos')
+  feed(@ZQuery(pageQuery) p: z.infer<typeof pageQuery>, @QText('q', 80) q?: string) {
+    return this.videos.feed(p.page, p.pageSize, q);
+  }
+
+  @Get('me/videos')
+  mine(@Auth() a: AuthContext) {
+    return this.videos.mine(a.user.id);
+  }
+
+  @Post('videos') @RateLimit(20, 86_400)
+  create(@Auth() a: AuthContext, @ZBody(videoBody) b: z.infer<typeof videoBody>) {
+    return this.videos.create(a.user.id, b);
+  }
+
+  @Public() @Get('videos/:id')
+  get(@Param('id') id: string, @OptionalAuth() a?: AuthContext) {
+    return this.videos.get(id, a?.user.id);
+  }
+
+  /** In slices, to the browser's own player only, like lesson video. */
+  @Public() @Get('videos/:id/stream') @RateLimit(600, 60)
+  async stream(@Param('id') id: string, @OptionalAuth() a: AuthContext | undefined, @Req() req: Request, @Res() res: Response) {
+    if (!isPlayerRequest(req.headers)) throw forbidden('PROTECTED_VIDEO');
+    const key = await this.videos.streamKey(id, a?.user.id);
+    return pipeVideo(this.storage, key, req, res, 'VIDEO_NOT_FOUND');
+  }
+
+  @Public() @Post('videos/:id/view') @HttpCode(200) @RateLimit(120, 3600)
+  view(@Param('id') id: string, @OptionalAuth() a: AuthContext | undefined, @Req() req: Request) {
+    return this.videos.view(id, a?.user.id ?? `ip:${req.ip ?? 'unknown'}`);
+  }
+
+  @Patch('videos/:id')
+  update(@Auth() a: AuthContext, @Param('id') id: string, @ZBody(videoUpdateBody) b: z.infer<typeof videoUpdateBody>) {
+    return this.videos.update(id, a.user.id, b);
+  }
+
+  @Delete('videos/:id')
+  remove(@Auth() a: AuthContext, @Param('id') id: string) {
+    return this.videos.remove(id, a.user.id);
+  }
+
+  @Get('admin/videos') @RequirePermission('admin.access', 'admin.marketplace.moderate')
+  adminList(@QEnum('status', ['VISIBLE', 'HIDDEN', 'REMOVED']) status?: string) {
+    return this.videos.adminList(status);
+  }
+
+  @Patch('admin/videos/:id') @RequirePermission('admin.access', 'admin.marketplace.moderate')
+  moderate(@Auth() a: AuthContext, @Param('id') id: string, @ZBody(moderateBody) b: z.infer<typeof moderateBody>) {
+    return this.videos.moderate(id, a.user.id, b.status);
+  }
+}

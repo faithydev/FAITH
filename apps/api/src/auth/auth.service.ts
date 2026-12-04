@@ -10,6 +10,7 @@ import { decrypt, encrypt, randomToken, sha256, slugify } from '../core/crypto';
 import { autoVerifyEmail, env } from '../core/env';
 import { appleConfigured } from './apple';
 import { applyFounder } from '../identity/badges';
+import { applyInvites } from '../identity/invites';
 import { AppError, badRequest, conflict, forbidden, notFound, unauthorized } from '../core/errors';
 import { AuditService, SettingsService } from '../core/platform.services';
 import { PrismaService } from '../core/prisma.service';
@@ -116,11 +117,21 @@ export class AuthService {
     const row = await this.consumeToken(token, 'EMAIL_VERIFY');
     const user = await this.prisma.db.user.update({ where: { id: row.userId }, data: { emailVerifiedAt: new Date() } });
     await this.audit.record({ actor: user, action: 'auth.email_verified', resourceType: 'User', resourceId: user.id });
+    // The link reached the inbox, so the address is proven: promised staff rights apply now.
+    await applyInvites(this.prisma.db, user.id);
     return this.createSession(user.id, meta);
   }
 
+  /** An email address, or the username a university gave its student. */
+  private async byLogin(login: string) {
+    const id = login.trim().toLowerCase();
+    if (id.includes('@')) return this.prisma.db.user.findUnique({ where: { email: id } });
+    const profile = await this.prisma.db.userProfile.findUnique({ where: { username: id }, select: { user: true } });
+    return profile?.user ?? null;
+  }
+
   async login(body: z.infer<typeof loginBody>, meta: SessionMeta) {
-    const user = await this.prisma.db.user.findUnique({ where: { email: body.email } });
+    const user = await this.byLogin(body.email);
     const usable = user && user.passwordHash && user.status !== 'DELETED';
     if (!usable) {
       await verify(await DUMMY_HASH, body.password);
@@ -221,7 +232,7 @@ export class AuthService {
 
   async changePassword(user: User, current: string, next: string, keepSessionId: string) {
     if (!user.passwordHash || !(await verify(user.passwordHash, current))) throw unauthorized('INVALID_CREDENTIALS');
-    await this.prisma.db.user.update({ where: { id: user.id }, data: { passwordHash: await hash(next) } });
+    await this.prisma.db.user.update({ where: { id: user.id }, data: { passwordHash: await hash(next), mustChangePassword: false } });
     await this.revokeAll(user.id, keepSessionId);
     await this.audit.security('auth.password_changed', { userId: user.id });
   }
@@ -355,6 +366,7 @@ export class AuthService {
       await this.prisma.db.account.create({ data: { userId, provider: input.provider, providerAccountId: input.subject } });
     }
     await applyFounder(this.prisma.db, userId);
+    await applyInvites(this.prisma.db, userId);
     return userId;
   }
 }

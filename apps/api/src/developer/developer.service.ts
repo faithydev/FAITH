@@ -89,6 +89,7 @@ export class DeveloperService implements OnModuleInit {
     if (paid) {
       const bps = await this.settings.get<number | null>(SETTING_KEYS.appCommissionBps, null);
       if (bps === null) throw conflict('APP_COMMISSION_NOT_CONFIGURED');
+      await this.payments.ensureReady();
     }
     const data = { versionId: version.id, grantedScopes: version.permissions, status: paid ? 'PENDING_PAYMENT' as const : 'ACTIVE' as const, uninstalledAt: null };
     const installation = await this.prisma.tx(async (tx) => {

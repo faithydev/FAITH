@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { payoutBody } from '@faith/validators';
 import type { z } from 'zod';
-import { badRequest, conflict, notFound } from '../core/errors';
+import { badRequest, conflict, forbidden, notFound } from '../core/errors';
 import { AuditService } from '../core/platform.services';
 import { PrismaService } from '../core/prisma.service';
 import { Accounts, LedgerService } from './ledger.service';
@@ -40,7 +40,25 @@ export class PayoutsService {
       this.ledger.balancesFor('store', stores.map((s) => s.id)),
       this.prisma.db.payoutRequest.findMany({ where: { requestedById: userId }, orderBy: { createdAt: 'desc' }, take: 30 }),
     ]);
-    return { balances: [...mine, ...dev, ...storeBalances], payouts };
+    return { balances: [...mine, ...dev, ...storeBalances], payouts, verified: await this.verified(userId) };
+  }
+
+  /**
+   * Money leaves FAITH only for a person whose identity FAITH has checked: an approved identity
+   * verification, or an approved organization they run.
+   */
+  async verified(userId: string) {
+    const ok = await this.prisma.db.verificationRequest.findFirst({
+      where: {
+        status: 'APPROVED',
+        OR: [
+          { userId, kind: 'IDENTITY' },
+          { kind: 'ORGANIZATION', org: { status: 'VERIFIED', members: { some: { userId, role: { in: ['OWNER', 'ADMIN'] } } } } },
+        ],
+      },
+      select: { id: true },
+    });
+    return !!ok;
   }
 
   async request(userId: string, body: z.infer<typeof payoutBody>) {
@@ -49,6 +67,8 @@ export class PayoutsService {
     const prior = await this.prisma.db.payoutRequest.findUnique({ where: { idempotencyKey } });
     if (prior) return prior;
     const account = await this.ownedAccount(userId, body.accountKey);
+    // Money leaves FAITH only for a person (or organization) whose documents were checked.
+    if (!(await this.verified(userId))) throw forbidden('VERIFICATION_REQUIRED');
 
     return this.prisma.tx(async (tx) => {
       // Serialises concurrent requests on one account, so a balance cannot be spent twice.
@@ -60,6 +80,7 @@ export class PayoutsService {
         data: {
           accountKey: account.key, ownerType: account.ownerType, ownerId: account.ownerId!, requestedById: userId,
           amountMinor: amount, currency: account.currency, idempotencyKey,
+          destination: { cardNumber: body.destination.cardNumber, cardHolder: body.destination.cardHolder.toUpperCase(), bankName: body.destination.bankName },
         },
       });
       await this.ledger.post(tx, {

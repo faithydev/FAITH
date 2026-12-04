@@ -328,13 +328,15 @@ async function main() {
   // Payouts: part of the earnings has left the platform through the payment partner.
   const accounts = await db.ledgerAccount.findMany({ where: { ownerType: 'store', ownerId: { in: [studio.id, labs.id, academy.id] } } });
   let paidOut = 0n;
+  // Payouts go only to people whose identity is verified.
+  await db.verificationRequest.create({ data: { userId: me.id, kind: 'IDENTITY', status: 'APPROVED', reviewerId: moderator.id, decidedAt: days(-90), evidence: {} } });
   for (const account of accounts) {
     const entries = await db.ledgerEntry.findMany({ where: { accountId: account.id }, select: { direction: true, amountMinor: true } });
     const balance = entries.reduce((sum, e) => sum + (e.direction === 'CREDIT' ? e.amountMinor : -e.amountMinor), 0n);
     for (const [share, ago] of [[35n, between(55, 80)], [20n, between(12, 30)]] as const) {
       const amount = (balance * share) / 100n;
       if (amount <= 0n) continue;
-      const p = await payouts.request(me.id, { accountKey: account.key, amountMinor: amount.toString(), idempotencyKey: key('payout') });
+      const p = await payouts.request(me.id, { accountKey: account.key, amountMinor: amount.toString(), idempotencyKey: key('payout'), destination: { cardNumber: '8600000000000000', cardHolder: 'SHOWCASE', bankName: null } });
       await payouts.decide(p.id, moderator.id, 'approve');
       await payouts.decide(p.id, moderator.id, 'mark_paid', 'Sent by the payment partner (simulated).');
       // Payout history over the past months, like a business that withdraws regularly.

@@ -10,6 +10,7 @@ import { EventsService } from '../core/platform.services';
 import { PrismaService } from '../core/prisma.service';
 import { DEFAULT_CHANNELS } from '../live/chat.service';
 import { RealtimeHub } from '../realtime/hub';
+import { courseAccess, markLessonDone, type CourseRef } from './access';
 
 const author = { select: { id: true, profile: { select: { displayName: true, username: true } } } } as const;
 
@@ -85,11 +86,13 @@ export class CreatorService {
       include: {
         creator: author,
         product: { select: { slug: true, priceFromMinor: true, currency: true, status: true } },
-        sections: { orderBy: { position: 'asc' }, include: { lessons: { orderBy: { position: 'asc' } } } },
+        org: { select: { name: true, slug: true, logoKey: true, status: true } },
+        sections: { orderBy: { position: 'asc' }, include: { lessons: { orderBy: { position: 'asc' }, include: { quiz: { select: { id: true } } } } } },
       },
     });
     if (!c || (c.status !== 'PUBLISHED' && c.creatorId !== userId)) throw notFound('COURSE_NOT_FOUND');
-    const access = userId ? await this.hasAccess(c, userId) : false;
+    const why = userId ? await courseAccess(this.prisma.db, c, userId) : null;
+    const access = why !== null;
     const enrollment = userId
       ? await this.prisma.db.enrollment.findUnique({
           where: { courseId_userId: { courseId: c.id, userId } },
@@ -99,7 +102,9 @@ export class CreatorService {
     const done = new Set(enrollment?.progress.map((p) => p.lessonId));
     return {
       ...c,
+      org: c.org?.status === 'VERIFIED' ? { name: c.org.name, slug: c.org.slug, logoKey: c.org.logoKey } : null,
       access,
+      accessBy: why,
       enrolled: !!enrollment,
       completedAt: enrollment?.completedAt ?? null,
       sections: c.sections.map((s) => ({
@@ -108,7 +113,7 @@ export class CreatorService {
           const open = access || l.isPreview;
           return {
             id: l.id, title: l.title, durationSec: l.durationSec, isPreview: l.isPreview, completed: done.has(l.id), locked: !open,
-            body: open ? l.body : null, hasVideo: !!l.videoKey || !!l.drmVideoId, drm: !!l.drmVideoId,
+            body: open ? l.body : null, hasVideo: !!l.videoKey || !!l.drmVideoId, drm: !!l.drmVideoId, hasQuiz: !!l.quiz,
           };
         }),
       })),
@@ -116,14 +121,8 @@ export class CreatorService {
   }
 
   /** A refund revokes the entitlement, which ends paid access here too. */
-  private async hasAccess(c: { id: string; creatorId: string; productId: string | null }, userId: string) {
-    if (c.creatorId === userId) return true;
-    if (!c.productId) {
-      return !!(await this.prisma.db.enrollment.findUnique({ where: { courseId_userId: { courseId: c.id, userId } } }));
-    }
-    return !!(await this.prisma.db.digitalEntitlement.findFirst({
-      where: { userId, productId: c.productId, status: 'ACTIVE', OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
-    }));
+  private async hasAccess(c: CourseRef, userId: string) {
+    return (await courseAccess(this.prisma.db, c, userId)) !== null;
   }
 
   private async ownedCourse(id: string, userId: string) {
@@ -136,7 +135,7 @@ export class CreatorService {
     return this.prisma.db.course.findMany({
       where: { creatorId: userId },
       orderBy: { updatedAt: 'desc' },
-      include: { sections: { orderBy: { position: 'asc' }, include: { lessons: { orderBy: { position: 'asc' }, select: { id: true, title: true, isPreview: true, videoKey: true, drmVideoId: true, drmVideo: { select: { status: true } } } } } }, _count: { select: { enrollments: true } } },
+      include: { sections: { orderBy: { position: 'asc' }, include: { lessons: { orderBy: { position: 'asc' }, select: { id: true, title: true, isPreview: true, videoKey: true, drmVideoId: true, drmVideo: { select: { status: true } }, quiz: { select: { passPct: true, _count: { select: { questions: true } } } } } } } }, org: { select: { id: true, name: true, slug: true } }, _count: { select: { enrollments: true } } },
     });
   }
 
@@ -261,7 +260,8 @@ export class CreatorService {
   async enroll(slug: string, userId: string) {
     const c = await this.prisma.db.course.findUnique({ where: { slug } });
     if (!c || c.status !== 'PUBLISHED') throw notFound('COURSE_NOT_FOUND');
-    if (c.productId) throw forbidden('COURSE_REQUIRES_PURCHASE');
+    // A paid course opens by purchase, or free for the members of the organization it belongs to.
+    if (c.productId && !(await this.hasAccess(c, userId))) throw forbidden('COURSE_REQUIRES_PURCHASE');
     return this.prisma.tx(async (tx) => {
       const e = await tx.enrollment.upsert({
         where: { courseId_userId: { courseId: c.id, userId } },
@@ -278,21 +278,9 @@ export class CreatorService {
     if (!lesson) throw notFound('LESSON_NOT_FOUND');
     const course = lesson.section.course;
     if (!(await this.hasAccess(course, userId))) throw forbidden('COURSE_ACCESS_REQUIRED');
-    const enrollment = await this.prisma.db.enrollment.findUnique({ where: { courseId_userId: { courseId: course.id, userId } } });
-    if (!enrollment) throw forbidden('COURSE_ACCESS_REQUIRED');
-    await this.prisma.db.lessonProgress.upsert({
-      where: { enrollmentId_lessonId: { enrollmentId: enrollment.id, lessonId } },
-      update: {},
-      create: { enrollmentId: enrollment.id, lessonId },
-    });
-    const [total, done] = await Promise.all([
-      this.prisma.db.lesson.count({ where: { section: { courseId: course.id } } }),
-      this.prisma.db.lessonProgress.count({ where: { enrollmentId: enrollment.id } }),
-    ]);
-    if (done >= total && !enrollment.completedAt) {
-      await this.prisma.db.enrollment.update({ where: { id: enrollment.id }, data: { completedAt: new Date() } });
-    }
-    return { completed: done, total, courseCompleted: done >= total };
+    // A lesson with a test is done when the test is passed, not when the button is pressed.
+    if (await this.prisma.db.lessonQuiz.findUnique({ where: { lessonId }, select: { id: true } })) throw conflict('QUIZ_REQUIRED');
+    return markLessonDone(this.prisma.db, course.id, lessonId, userId);
   }
 
   myEnrollments(userId: string) {

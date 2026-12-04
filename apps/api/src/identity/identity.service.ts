@@ -2,13 +2,13 @@ import { Injectable } from '@nestjs/common';
 import {
   ONBOARDING_QUESTIONS, Persona, PERSONA_ROLE, ROLE_WORKSPACES, RoleKey, SELF_ASSIGNABLE_ROLES, Workspace, WORKSPACES,
 } from '@faith/config';
-import { Prisma } from '@faith/database';
-import type { organizationBody, orgMemberBody, preferencesBody, profileBody, verificationBody, onboardingBody } from '@faith/validators';
+import { Prisma, type OrgRole } from '@faith/database';
+import type { organizationBody, preferencesBody, profileBody, onboardingBody } from '@faith/validators';
 import type { z } from 'zod';
 import { EntitlementsService } from '../auth/entitlements.service';
 import type { AuthContext } from '../auth/context';
 import { uniqueSlug } from '../core/crypto';
-import { badRequest, conflict, forbidden, notFound } from '../core/errors';
+import { conflict, forbidden, notFound } from '../core/errors';
 import { FlagsService, AuditService } from '../core/platform.services';
 import { PrismaService, Tx } from '../core/prisma.service';
 
@@ -46,6 +46,8 @@ export class IdentityService {
       activeWorkspace: workspaces.includes(a.user.activeWorkspace as Workspace) ? a.user.activeWorkspace : 'buyer',
       onboarded: !!a.user.onboardingCompletedAt,
       twoFactor: !!a.user.twoFactorEnabledAt,
+      /** A login made by a university: the person sets their own password before anything else. */
+      mustChangePassword: a.user.mustChangePassword,
       profile,
       roles: a.roles,
       lockedRoles: a.lockedRoles,
@@ -130,68 +132,23 @@ export class IdentityService {
   async myOrganizations(userId: string) {
     const rows = await this.prisma.db.organizationMember.findMany({
       where: { userId },
-      include: { org: true },
+      include: { org: { select: { id: true, name: true, slug: true, type: true, status: true, logoKey: true, verifiedAt: true } } },
       orderBy: { createdAt: 'asc' },
     });
     return rows.map((m) => ({ ...m.org, memberRole: m.role }));
   }
 
-  createOrganization(userId: string, body: z.infer<typeof organizationBody>) {
+  createOrganization(userId: string, body: Pick<z.infer<typeof organizationBody>, 'name' | 'type'> & Partial<z.infer<typeof organizationBody>>) {
+    const { socials, ...rest } = body;
     return this.prisma.db.organization.create({
-      data: { ...body, slug: uniqueSlug(body.name), members: { create: { userId, role: 'OWNER' } } },
+      data: { ...rest, socials: (socials ?? {}) as Prisma.InputJsonValue, slug: uniqueSlug(body.name), members: { create: { userId, role: 'OWNER' } } },
     });
   }
 
-  async assertOrgRole(orgId: string, userId: string, roles: ('OWNER' | 'ADMIN' | 'MANAGER' | 'MEMBER')[]) {
+  async assertOrgRole(orgId: string, userId: string, roles: OrgRole[]) {
     const m = await this.prisma.db.organizationMember.findUnique({ where: { orgId_userId: { orgId, userId } } });
     if (!m) throw notFound('ORGANIZATION_NOT_FOUND');
     if (!roles.includes(m.role)) throw forbidden('ORG_ROLE_REQUIRED');
     return m;
-  }
-
-  async members(orgId: string, userId: string) {
-    await this.assertOrgRole(orgId, userId, ['OWNER', 'ADMIN', 'MANAGER', 'MEMBER']);
-    return this.prisma.db.organizationMember.findMany({
-      where: { orgId },
-      include: { user: { select: { id: true, profile: { select: { displayName: true, username: true } } } } },
-    });
-  }
-
-  async addMember(orgId: string, actorId: string, body: z.infer<typeof orgMemberBody>) {
-    await this.assertOrgRole(orgId, actorId, ['OWNER', 'ADMIN']);
-    const target = await this.prisma.db.user.findUnique({ where: { email: body.email } });
-    // Same answer for an unknown address, so this cannot probe for accounts.
-    if (!target) return { status: 'invited_if_registered' };
-    await this.prisma.db.organizationMember.upsert({
-      where: { orgId_userId: { orgId, userId: target.id } },
-      update: { role: body.role },
-      create: { orgId, userId: target.id, role: body.role },
-    });
-    await this.audit.record({ actor: { id: actorId }, action: 'org.member_added', resourceType: 'Organization', resourceId: orgId, metadata: { targetId: target.id, role: body.role } });
-    return { status: 'invited_if_registered' };
-  }
-
-  async removeMember(orgId: string, actorId: string, targetId: string) {
-    await this.assertOrgRole(orgId, actorId, ['OWNER', 'ADMIN']);
-    const target = await this.prisma.db.organizationMember.findUnique({ where: { orgId_userId: { orgId, userId: targetId } } });
-    if (!target) throw notFound();
-    if (target.role === 'OWNER') throw badRequest('CANNOT_REMOVE_OWNER');
-    await this.prisma.db.organizationMember.delete({ where: { orgId_userId: { orgId, userId: targetId } } });
-    return { status: 'ok' };
-  }
-
-  // --- Verification --------------------------------------------------------
-
-  async requestVerification(userId: string, body: z.infer<typeof verificationBody>) {
-    if (body.orgId) await this.assertOrgRole(body.orgId, userId, ['OWNER', 'ADMIN']);
-    const open = await this.prisma.db.verificationRequest.findFirst({ where: { userId, kind: body.kind, status: 'PENDING' } });
-    if (open) throw conflict('VERIFICATION_PENDING');
-    return this.prisma.db.verificationRequest.create({
-      data: { userId, kind: body.kind, orgId: body.orgId, evidence: { note: body.note ?? null } },
-    });
-  }
-
-  myVerifications(userId: string) {
-    return this.prisma.db.verificationRequest.findMany({ where: { userId }, orderBy: { createdAt: 'desc' } });
   }
 }

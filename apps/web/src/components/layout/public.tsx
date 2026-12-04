@@ -15,7 +15,8 @@ export async function PrimaryNavigation({ overlay = false }: { overlay?: boolean
   const links = [
     // Courses and services lead: they are what FAITH is for. Products follow.
     { href: '/courses', label: t('nav.courses') }, { href: '/services', label: t('nav.services') }, { href: '/marketplace', label: t('nav.marketplace') },
-    { href: '/jobs', label: t('nav.jobs') }, { href: '/rewards', label: t('nav.rewards') }, { href: '/apps', label: t('nav.apps') },
+    // Universities replace apps in the bar (apps stay in the footer and the command palette).
+    { href: '/jobs', label: t('nav.jobs') }, { href: '/rewards', label: t('nav.rewards') }, { href: '/orgs', label: t('nav.orgs') },
     { href: '/pricing', label: t('nav.pricing') },
   ];
   return (
@@ -51,7 +52,7 @@ export async function PrimaryNavigation({ overlay = false }: { overlay?: boolean
           )}
           <MobileNavigation
             label={t('nav.menu')} closeLabel={t('common.close')} icon={<Menu size={19} strokeWidth={1.7} />}
-            links={[...links, { href: '/download', label: t('nav.download') }, ...(me ? [{ href: '/app', label: t('nav.dashboard') }] : [{ href: '/login', label: t('nav.login') }, { href: '/register', label: t('nav.register') }])]}
+            links={[...links, { href: '/news', label: t('nav.news') }, { href: '/videos', label: t('nav.videos') }, { href: '/download', label: t('nav.download') }, ...(me ? [{ href: '/app', label: t('nav.dashboard') }] : [{ href: '/login', label: t('nav.login') }, { href: '/register', label: t('nav.register') }])]}
           />
         </div>
       </nav>
@@ -62,7 +63,7 @@ export async function PrimaryNavigation({ overlay = false }: { overlay?: boolean
 export async function Footer() {
   const t = await getTranslations();
   const columns = [
-    { title: t('footer.platform'), links: [['/courses', t('nav.courses')], ['/services', t('nav.services')], ['/marketplace', t('nav.marketplace')], ['/jobs', t('nav.jobs')], ['/rewards', t('nav.rewards')], ['/creators', t('nav.creators')], ['/leaderboard', t('nav.leaderboard')]] },
+    { title: t('footer.platform'), links: [['/courses', t('nav.courses')], ['/orgs', t('nav.orgs')], ['/news', t('nav.news')], ['/videos', t('nav.videos')], ['/services', t('nav.services')], ['/marketplace', t('nav.marketplace')], ['/jobs', t('nav.jobs')], ['/rewards', t('nav.rewards')], ['/creators', t('nav.creators')], ['/leaderboard', t('nav.leaderboard')]] },
     { title: t('footer.build'), links: [['/developers', t('nav.developers')], ['/apps', t('nav.apps')], ['/pricing', t('nav.pricing')], ['/explore', t('nav.explore')], ['/download', t('nav.download')]] },
     { title: t('footer.company'), links: [['/about', t('nav.about')], ['/help', t('nav.help')], ['/terms', t('nav.terms')], ['/privacy', t('nav.privacy')]] },
   ];

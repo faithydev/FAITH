@@ -2,7 +2,7 @@ import {
   CanActivate, createParamDecorator, ExecutionContext, Injectable, SetMetadata,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { FREE_ROLES, STAFF_ROLES, type Feature, type Permission, type RoleKey } from '@faith/config';
+import { CAMPUS_ROLES, FREE_ROLES, STAFF_ROLES, type Feature, type Permission, type RoleKey } from '@faith/config';
 import type { Session, User } from '@faith/database';
 import type { Request } from 'express';
 import { env } from '../core/env';
@@ -100,7 +100,8 @@ export class SessionGuard implements CanActivate {
     }
     const { roles, subscriptions, ...plainUser } = user;
     const pro = subscriptions.length > 0;
-    const open = (key: string) => pro || FREE_ROLES.includes(key as RoleKey) || STAFF_ROLES.includes(key as RoleKey);
+    // Campus roles come with a verified organization, not with Pro.
+    const open = (key: string) => pro || FREE_ROLES.includes(key as RoleKey) || STAFF_ROLES.includes(key as RoleKey) || CAMPUS_ROLES.includes(key as RoleKey);
     const active = roles.filter((r) => open(r.role.key));
     return {
       user: plainUser,

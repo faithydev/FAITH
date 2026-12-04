@@ -33,10 +33,14 @@ const HEARTBEAT_MS = 20_000;
  *  - no download button, picture-in-picture, casting or right-click menu.
  * A browser cannot see a screen recorder; in the FAITH desktop app the window is excluded from
  * screen capture by the operating system, so a recording shows nothing.
- * Free video plays without any of this.
+ * Free video plays without any of this, and so does every video for a founder (`capture`): only
+ * founders may screenshot and record FAITH.
  */
-export function ProtectedVideo({ src, contentId, viewer, protect = true }: { src: string; contentId: string; viewer: string; protect?: boolean }) {
+export function ProtectedVideo({ src, contentId, viewer, protect: protectedContent = true, capture = false, beat = false }: {
+  src: string; contentId: string; viewer: string; protect?: boolean; capture?: boolean; beat?: boolean;
+}) {
   const t = useTranslations();
+  const protect = protectedContent && !capture;
   const frame = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [shield, setShield] = useState(false);
@@ -155,6 +159,30 @@ export function ProtectedVideo({ src, contentId, viewer, protect = true }: { src
       if (at > 5 && video.current && at < video.current.duration - 5) video.current.currentTime = at;
     } catch { /* storage may be unavailable */ }
   }
+  // With `beat`, the teacher's analytics learn how long this lesson was really watched: seconds
+  // played (not skipped over) go to the server every 15 seconds, and when playback pauses or ends.
+  const played = useRef(0);
+  const lastT = useRef<number | null>(null);
+  const flush = useCallback(() => {
+    const v = video.current;
+    if (!beat || !v || played.current < 1) return;
+    const seconds = Math.min(120, Math.round(played.current));
+    played.current = 0;
+    const durationSec = Number.isFinite(v.duration) && v.duration >= 1 ? Math.round(v.duration) : undefined;
+    clientApi(`/lessons/${contentId}/beat`, { body: { seconds, positionSec: Math.floor(v.currentTime), durationSec } }).catch(() => {});
+  }, [beat, contentId]);
+  useEffect(() => () => flush(), [flush]);
+  function tick() {
+    const v = video.current;
+    if (!beat || !v) return;
+    if (lastT.current !== null) {
+      const dt = v.currentTime - lastT.current;
+      if (dt > 0 && dt < 2) played.current += dt;
+    }
+    lastT.current = v.currentTime;
+    if (played.current >= 15) flush();
+  }
+
   function savePosition() {
     const now = Date.now();
     if (now - lastSave.current < 3000 || !video.current) return;
@@ -186,7 +214,10 @@ export function ProtectedVideo({ src, contentId, viewer, protect = true }: { src
           disablePictureInPicture disableRemotePlayback
           draggable={false}
           onLoadedMetadata={restorePosition}
-          onTimeUpdate={savePosition}
+          onTimeUpdate={() => { savePosition(); tick(); }}
+          onSeeking={() => { lastT.current = null; }}
+          onPause={flush}
+          onEnded={flush}
           onError={onError}
           onPlay={() => { started.current = true; setShield(false); }}
           className={cx('block aspect-video w-full bg-black', (shield || ended) && 'invisible', (full || fallbackFull) && 'h-full max-h-full')}
@@ -230,7 +261,9 @@ export function ProtectedVideo({ src, contentId, viewer, protect = true }: { src
           </div>
         )}
       </div>
-      {protect ? (
+      {protectedContent && capture ? (
+        <p className="mt-2 flex items-center gap-1.5 text-xs text-subtle"><ShieldCheck size={13} className="shrink-0 text-neon" />{t('protect.founderNote')}</p>
+      ) : protect ? (
         <div className="mt-2 space-y-1 text-xs text-subtle">
           <p className="flex items-center gap-1.5"><ShieldCheck size={13} className="shrink-0" />{t('courses.video.note')}</p>
           <p className="flex items-center gap-1.5"><Monitor size={13} className="shrink-0" />{t('protect.appHint')} <Link href="/download" className="underline hover:text-ink">{t('protect.appLink')}</Link></p>

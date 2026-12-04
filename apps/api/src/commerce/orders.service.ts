@@ -137,6 +137,9 @@ export class OrdersService implements OnModuleInit {
     // A store that takes money directly is paid on its own: one transfer, one receipt, one seller.
     const direct = await this.prisma.db.directPayAccount.findMany({ where: { storeId: { in: [...byStore.keys()] }, enabled: true }, select: { storeId: true } });
     if (direct.length > 0 && byStore.size > 1) throw badRequest('DIRECT_PAY_ONE_STORE');
+    // An order that could not be paid now is never created.
+    const gross = lines.reduce((sum, l) => sum + l.variant.priceMinor * BigInt(l.quantity), 0n);
+    if (gross > 0n) await this.payments.ensureReady(direct.length > 0 ? 'receipt' : undefined);
 
     const created = await this.prisma.tx(async (tx) => {
       let subtotal = 0n;

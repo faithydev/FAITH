@@ -1,6 +1,8 @@
+import { SETTING_KEYS } from '@faith/config';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createStoreWithProduct, fixtures, TestApp } from './harness';
+import { env } from '../src/core/env';
+import { createStoreWithProduct, fixtures, payoutCard, TestApp } from './harness';
 
 const t = new TestApp();
 beforeAll(() => t.start());
@@ -112,7 +114,8 @@ describe('direct payments to the seller, confirmed by receipt', () => {
     expect(sale.kind).toBe('sale_direct');
     expect(sale.entries.map((e) => e.account.key)).not.toContain('platform:clearing:UZS');
     // A negative balance cannot be paid out.
-    const payout = await seller.agent.post('/v1/payouts').send({ accountKey: `store:${store.id}:payable:UZS`, amountMinor: '1000', idempotencyKey: t.unique('payout') });
+    await t.verifyIdentity(seller.id);
+    const payout = await seller.agent.post('/v1/payouts').send({ accountKey: `store:${store.id}:payable:UZS`, amountMinor: '1000', idempotencyKey: t.unique('payout'), destination: payoutCard });
     expect(payout.status).toBe(400);
 
     // A refund here is the seller returning the money; FAITH gives its fee back, and access ends.
@@ -155,6 +158,133 @@ describe('direct payments to the seller, confirmed by receipt', () => {
     await buyer.agent.post('/v1/cart/items').send({ variantId: other.variantId, quantity: 1 }).expect(201);
     const r = await buyer.agent.post('/v1/checkout').send({ idempotencyKey: t.unique('attempt') }).expect(400);
     expect(r.body.error.code).toBe('DIRECT_PAY_ONE_STORE');
+  });
+});
+
+describe('transfers to FAITH card, confirmed by FAITH staff', () => {
+  const card = { enabled: true, cardNumber: '9860 1234 5678 9012', cardHolder: 'FAITH FOUNDER', bankName: 'Kapitalbank', confirm: true };
+  const faithCard = '9860123456789012';
+  let provider: typeof env.PAYMENT_PROVIDER;
+  beforeAll(async () => {
+    provider = env.PAYMENT_PROVIDER;
+    env.PAYMENT_PROVIDER = 'transfer';
+    await t.db.platformSetting.deleteMany({ where: { key: SETTING_KEYS.transferAccount } });
+  });
+  afterAll(async () => {
+    env.PAYMENT_PROVIDER = provider;
+    await t.db.platformSetting.deleteMany({ where: { key: SETTING_KEYS.transferAccount } });
+  });
+
+  type Queued = { id: string; reference: string; purpose: string; titles: string[] };
+  const queue = async (u: User) => (await u.agent.get('/v1/admin/payments/receipts?status=SUBMITTED').expect(200)).body as Queued[];
+  const upgrade = (u: User) => u.agent.post('/v1/billing/upgrade').send({ interval: 'MONTHLY', idempotencyKey: t.unique('up'), badgeKind: 'customer' });
+
+  it('sends nobody to pay before a founder sets the card, and leaves nothing behind', async () => {
+    const seller = await t.signUp(['create']);
+    const buyer = await t.signUp(['discover']);
+    const { variantId } = await createStoreWithProduct(t, seller, { type: 'COURSE', priceMinor: '100000', currency: 'UZS' });
+    await buyer.agent.post('/v1/cart/items').send({ variantId, quantity: 1 }).expect(201);
+    const checkout = await buyer.agent.post('/v1/checkout').send({ idempotencyKey: t.unique('attempt') }).expect(409);
+    expect(checkout.body.error.code).toBe('TRANSFER_NOT_CONFIGURED');
+    expect(await t.db.order.count({ where: { buyerId: buyer.id } })).toBe(0);
+    expect((await upgrade(buyer).expect(409)).body.error.code).toBe('TRANSFER_NOT_CONFIGURED');
+    expect(await t.db.subscription.count({ where: { userId: buyer.id } })).toBe(0);
+
+    // Where the money goes is a founder's call; other staff cannot change it.
+    const admin = await t.signUp();
+    await t.makeStaff(admin.id, 'admin');
+    await admin.agent.put('/v1/admin/payments/transfer-account').send(card).expect(403);
+    const founder = await t.signUp();
+    await t.makeStaff(founder.id, 'super_admin');
+    await founder.agent.put('/v1/admin/payments/transfer-account').send(card).expect(200);
+    expect((await admin.agent.get('/v1/admin/payments/transfer-account').expect(200)).body).toMatchObject({ enabled: true, cardNumber: faithCard });
+
+    const paid = (await buyer.agent.post('/v1/checkout').send({ idempotencyKey: t.unique('attempt') }).expect(201)).body;
+    expect(paid.payment).toMatchObject({ provider: 'transfer', simulated: false, redirectUrl: `/checkout/receipt/${paid.payment.paymentId}` });
+  });
+
+  it('turns Pro on once FAITH staff approve the receipt', async () => {
+    const buyer = await t.signUp(['discover']);
+    const stranger = await t.signUp(['discover']);
+    const started = (await upgrade(buyer).expect(201)).body;
+    expect(started).toMatchObject({ provider: 'transfer', status: 'PENDING', simulated: false, redirectUrl: `/checkout/receipt/${started.paymentId}` });
+    const view = (await buyer.agent.get(`/v1/payments/${started.paymentId}/direct`).expect(200)).body;
+    expect(view).toMatchObject({ to: 'faith', purpose: 'SUBSCRIPTION', next: '/app/billing', payTo: { cardNumber: faithCard, cardHolder: 'FAITH FOUNDER' } });
+    expect(view.order.number).toMatch(/^PRO-[A-Z0-9]{8}$/);
+    await stranger.agent.get(`/v1/payments/${started.paymentId}/direct`).expect(404);
+    // The simulator cannot settle a transfer.
+    await buyer.agent.post(`/v1/payments/${started.paymentId}/simulate`).send({ outcome: 'success' }).expect(404);
+
+    const support = await t.signUp();
+    await t.makeStaff(support.id, 'super_support');
+    await sendReceipt(buyer, started.paymentId);
+    await buyer.agent.get('/v1/admin/payments/receipts').expect(403);
+    const queued = (await queue(support)).find((r) => r.reference === view.order.number)!;
+    expect(queued).toMatchObject({ purpose: 'SUBSCRIPTION', titles: ['FAITH Pro · 1'] });
+    expect(await t.db.notification.count({ where: { userId: support.id, kind: 'receipt.submitted' } })).toBe(1);
+    const file = await support.agent.get(`/v1/admin/payments/receipts/${queued.id}/file`).expect(200);
+    expect(file.headers['cache-control']).toBe('private, no-store');
+
+    await support.agent.post(`/v1/admin/payments/receipts/${queued.id}/decide`).send({ approve: true }).expect(200);
+    await support.agent.post(`/v1/admin/payments/receipts/${queued.id}/decide`).send({ approve: true }).expect(409);
+    expect((await buyer.agent.get('/v1/me').expect(200)).body.plan.key).toBe('pro');
+    const told = await t.db.notification.findFirstOrThrow({ where: { userId: buyer.id, kind: 'receipt.approved' } });
+    expect(told.href).toBe('/app/billing');
+  });
+
+  it('opens a course bought through FAITH and books the seller share for withdrawal', async () => {
+    const seller = await t.signUp(['create']);
+    const buyer = await t.signUp(['discover']);
+    const { store, product, variantId } = await createStoreWithProduct(t, seller, { type: 'COURSE', priceMinor: '100000', currency: 'UZS' });
+    const course = (await seller.agent.post('/v1/creator/courses').send({ title: 'Swing', summary: 'Trading', productId: product.id }).expect(201)).body;
+    const section = (await seller.agent.post(`/v1/creator/courses/${course.id}/sections`).send({ title: 'Basics' }).expect(201)).body;
+    await seller.agent.post(`/v1/creator/sections/${section.id}/lessons`).send({ title: 'Trend', body: 'PAID LESSON' }).expect(201);
+    await seller.agent.post(`/v1/creator/courses/${course.id}/published`).send({ published: true }).expect(200);
+
+    await buyer.agent.post('/v1/cart/items').send({ variantId, quantity: 1 }).expect(201);
+    const checkout = (await buyer.agent.post('/v1/checkout').send({ idempotencyKey: t.unique('attempt') }).expect(201)).body;
+    const pid = checkout.payment.paymentId as string;
+    const view = (await buyer.agent.get(`/v1/payments/${pid}/direct`).expect(200)).body;
+    expect(view).toMatchObject({ to: 'faith', next: `/courses/${course.slug}`, payTo: { cardNumber: faithCard } });
+    await sendReceipt(buyer, pid);
+    // A seller never confirms money that went to FAITH.
+    const receipt = await t.db.paymentReceipt.findUniqueOrThrow({ where: { paymentId: pid } });
+    expect(receipt.storeId).toBeNull();
+    await seller.agent.post(`/v1/seller/receipts/${receipt.id}/decide`).send({ approve: true }).expect(404);
+    expect((await buyer.agent.get(`/v1/courses/${course.slug}`).expect(200)).body.access).toBe(false);
+
+    const finance = await t.signUp();
+    await t.makeStaff(finance.id, 'finance');
+    await finance.agent.post(`/v1/admin/payments/receipts/${receipt.id}/decide`).send({ approve: false }).expect(400);
+    await finance.agent.post(`/v1/admin/payments/receipts/${receipt.id}/decide`).send({ approve: false, reason: 'Summa boshqa' }).expect(200);
+    expect((await buyer.agent.get(`/v1/payments/${pid}/direct`).expect(200)).body.receipt).toMatchObject({ status: 'REJECTED', reason: 'Summa boshqa' });
+    await sendReceipt(buyer, pid);
+    await finance.agent.post(`/v1/admin/payments/receipts/${receipt.id}/decide`).send({ approve: true }).expect(200);
+
+    expect((await buyer.agent.get(`/v1/courses/${course.slug}`).expect(200)).body.access).toBe(true);
+    const payable = await t.ledgerBalance(`store:${store.id}:payable:UZS`);
+    expect(payable).toBeGreaterThan(0n);
+    expect(payable).toBeLessThan(100000n);
+  });
+
+  it('takes an ad budget by transfer, named so staff can match it', async () => {
+    const seller = await t.signUp(['sell']);
+    const { product } = await createStoreWithProduct(t, seller, { title: t.unique('Promoted') });
+    const ad = (await seller.agent.post('/v1/ads').send({ placement: 'MARKETPLACE_TOP', title: 'Bahor aksiyasi', productId: product.id, currency: 'USD', budgetMinor: '5000' }).expect(201)).body;
+    const pay = (await seller.agent.post(`/v1/ads/${ad.id}/fund`).send({ idempotencyKey: t.unique('adfund') }).expect(201)).body;
+    expect(pay.redirectUrl).toBe(`/checkout/receipt/${pay.paymentId}`);
+    const view = (await seller.agent.get(`/v1/payments/${pay.paymentId}/direct`).expect(200)).body;
+    expect(view).toMatchObject({ to: 'faith', purpose: 'ADVERTISING', next: '/app/seller/growth', order: { titles: ['Bahor aksiyasi'] } });
+    expect(view.order.number).toMatch(/^AD-[A-Z0-9]{8}$/);
+    await sendReceipt(seller, pay.paymentId);
+
+    const root = await t.signUp();
+    await t.makeStaff(root.id, 'super_admin');
+    const queued = (await queue(root)).find((r) => r.reference === view.order.number)!;
+    expect(queued).toMatchObject({ purpose: 'ADVERTISING', titles: ['Bahor aksiyasi'] });
+    await root.agent.post(`/v1/admin/payments/receipts/${queued.id}/decide`).send({ approve: true }).expect(200);
+    expect((await t.db.payment.findUniqueOrThrow({ where: { id: pay.paymentId } })).status).toBe('SUCCEEDED');
+    expect((await t.db.notification.findFirstOrThrow({ where: { userId: seller.id, kind: 'receipt.approved' } })).href).toBe('/app/seller/growth');
   });
 });
 
@@ -245,6 +375,26 @@ describe('protected video', () => {
     await t.db.securityEvent.updateMany({ where: { userId: student.id, kind: 'content.violation' }, data: { createdAt: new Date(Date.now() - 120_000) } });
     const next = (await back.post('/v1/protection/violations').send({ kind: 'screenshot_key', contentId: lesson.id }).expect(200)).body;
     expect(next).toMatchObject({ strikes: 1, blockedUntil: null });
+  });
+
+  it('lets only a founder capture FAITH; staff stay protected like everyone else', async () => {
+    const { student, lesson } = await paidLesson();
+    await t.http.get('/v1/protection/capture').expect(401);
+    expect((await student.agent.get('/v1/protection/capture').expect(200)).body).toEqual({ allowed: false });
+
+    for (const role of ['admin', 'super_support', 'support'] as const) {
+      const staff = await t.signUp();
+      await t.makeStaff(staff.id, role);
+      expect((await staff.agent.get('/v1/protection/capture').expect(200)).body).toEqual({ allowed: false });
+      const strike = (await staff.agent.post('/v1/protection/violations').send({ kind: 'screenshot_key', contentId: lesson.id }).expect(200)).body;
+      expect(strike).toMatchObject({ strikes: 1, exempt: false });
+    }
+
+    const founder = await t.signUp();
+    await t.makeStaff(founder.id, 'super_admin');
+    expect((await founder.agent.get('/v1/protection/capture').expect(200)).body).toEqual({ allowed: true });
+    const free = (await founder.agent.post('/v1/protection/violations').send({ kind: 'screenshot_key', contentId: lesson.id }).expect(200)).body;
+    expect(free).toMatchObject({ strikes: 0, exempt: true });
   });
 
   it('streams VIP post video to members only; only owners and moderators post video', async () => {

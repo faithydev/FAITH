@@ -1,7 +1,7 @@
 import { IntlScope } from '@/components/auth/scope';
 import { BroadcastViewer, StreamChat, type StreamDetail } from '@/components/live/stream';
 import { Badge, Breadcrumbs, LinkButton } from '@/components/ui/primitives';
-import { api, getMe, publicApi } from '@/lib/api';
+import { api, getMe, mayCapture, publicApi } from '@/lib/api';
 import { ApiError } from '@/lib/errors';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
@@ -21,7 +21,7 @@ export default async function LivePage({ params }: { params: Promise<{ id: strin
     throw e;
   });
   const vip = stream.community?.visibility === 'PRIVATE';
-  const watermark = vip && me ? `${me.email} · ${me.id.slice(-6)}` : null;
+  const watermark = vip && me && !mayCapture(me) ? `${me.email} · ${me.id.slice(-6)}` : null;
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
       <Breadcrumbs label={t('common.breadcrumbs')} items={[{ label: t('live.stream.title'), href: '/live' }, { label: stream.title }]} />

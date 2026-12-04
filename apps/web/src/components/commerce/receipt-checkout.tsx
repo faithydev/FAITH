@@ -11,6 +11,8 @@ import { useEffect, useId, useState } from 'react';
 
 export type DirectPayment = {
   paymentId: string; status: string; amountMinor: string; currency: string;
+  /** Who receives the money: the seller's own card, or FAITH (Pro and courses sold through FAITH). */
+  to?: 'store' | 'faith'; purpose?: string;
   order: { id: string; number: string; titles: string[] };
   store: { name: string; slug: string };
   payTo: {
@@ -53,7 +55,12 @@ function CopyRow({ label, value, display, testId }: { label: string; value: stri
  * The amount arrives formatted by the server, so it reads the same before and after hydration.
  */
 export function ReceiptCheckout({ initial, amount }: { initial: DirectPayment; amount: string }) {
-  const t = useTranslations();
+  const base = useTranslations();
+  // Paying FAITH reads differently from paying a seller: the same steps, FAITH's own words.
+  const t = ((key: string, values?: Record<string, string>) => {
+    const own = key.replace('directPay.', 'directPay.faith.');
+    return initial.to === 'faith' && base.has(own) ? base(own, values) : base(key, values);
+  }) as typeof base;
   const id = useId();
   const router = useRouter();
   const errorMessage = useErrorMessage();
@@ -108,6 +115,8 @@ export function ReceiptCheckout({ initial, amount }: { initial: DirectPayment; a
             <CopyRow label={t('directPay.amount')} value={toMajorString(BigInt(p.amountMinor), p.currency)} display={amount} />
             {d.cardNumber && <CopyRow label={t('directPay.card')} value={d.cardNumber} display={groups(d.cardNumber)} testId="pay-card" />}
             {d.cardNumber && d.cardHolder && <div className="py-2.5"><dt className="text-xs text-subtle">{t('directPay.cardHolder')}</dt><dd className="font-medium">{d.cardHolder}</dd></div>}
+            {d.cardNumber && !d.accountNumber && d.bankName && <div className="py-2.5"><dt className="text-xs text-subtle">{t('directPay.bank')}</dt><dd>{d.bankName}</dd></div>}
+            {d.cardNumber && !d.accountNumber && <CopyRow label={t('directPay.purposeLabel')} value={t('directPay.purposeText', { number: p.order.number })} />}
             {d.accountNumber && (
               <>
                 {d.legalName && <div className="py-2.5"><dt className="text-xs text-subtle">{t('directPay.legalName')}</dt><dd className="font-medium">{d.legalName}</dd></div>}

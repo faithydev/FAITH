@@ -105,16 +105,6 @@ export class AdminController {
     return this.admin.organizations();
   }
 
-  @Get('verifications') @RequirePermission('admin.verification.review')
-  verifications() {
-    return this.admin.verifications();
-  }
-
-  @Post('verifications/:id/decide') @HttpCode(200) @RequirePermission('admin.verification.review')
-  decideVerification(@Auth() a: AuthContext, @Param('id') id: string, @ZBody(moderationBody) b: z.infer<typeof moderationBody>) {
-    return this.admin.decideVerification(a.user.id, id, b.approve, b.note);
-  }
-
   @Get('products') @RequirePermission('admin.marketplace.moderate')
   products(@QEnum('status', Object.values(ProductStatus)) status?: string) {
     return this.admin.products(status);

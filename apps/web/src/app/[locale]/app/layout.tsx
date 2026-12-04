@@ -1,3 +1,4 @@
+import { MustChangePassword } from '@/components/auth/must-change';
 import { IntlScope } from '@/components/auth/scope';
 import { AppShell } from '@/components/layout/app-shell';
 import { redirect } from '@/i18n/navigation';
@@ -13,5 +14,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     return redirect({ href: `/login?next=/app${reason ? `&reason=${reason}` : ''}`, locale });
   }
   if (!me.onboarded) return redirect({ href: '/onboarding', locale });
-  return <AppShell me={me}><IntlScope ns={['app', 'auth']}>{children}</IntlScope></AppShell>;
+  return (
+    <AppShell me={me}>
+      <IntlScope ns={['app', 'auth', 'campus']}>
+        {children}
+        {me.mustChangePassword && <MustChangePassword username={me.profile?.username ?? me.email} />}
+      </IntlScope>
+    </AppShell>
+  );
 }

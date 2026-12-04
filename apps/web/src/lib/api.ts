@@ -63,4 +63,7 @@ export const getMe = cache(async (): Promise<Me | null> => {
   }
 });
 
+/** Only a founder may capture FAITH's protected video (screenshots, recordings); the API rules the same. */
+export const mayCapture = (me: Me | null) => !!me?.roles.includes('super_admin');
+
 export const getMeta = cache(async (): Promise<PlatformMeta | null> => tryPublicApi<PlatformMeta>('/health/meta', 15));
