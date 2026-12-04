@@ -1,6 +1,6 @@
 # FAITH — to'liq yo'l xaritasi (ROADMAP)
 
-> Holat: **2026-yil 17-noyabr**. Bu hujjat FAITH platformasi haqida hamma narsani bir joyga yig'adi:
+> Holat: **2026-yil 4-dekabr**. Bu hujjat FAITH platformasi haqida hamma narsani bir joyga yig'adi:
 > nima uchun bor, bugun nima qurilgan va jonli ishlayapti, nima hali simulyatsiya, qanday xavflar
 > bor, va platforma qaysi tartibda, qaysi bosqichlar orqali o'sishi kerak.
 >
@@ -277,15 +277,48 @@ limit tugasa yangi ulanishlar to'xtaydi, pul yechilmaydi. Ko'proq kerak bo'lsa �
 Efirni yozib olish (recording) va jonli subtitr hali yo'q. Kompyuter ilovasida ekran ulashish uchun
 ilovaning yangi versiyasi kerak. API bitta nusxada ishlaydi; bir nechta nusxa uchun Redis kerak.
 
+### 3.18. Kampuslar, qo'llab-quvvatlash, FAITH kartasiga to'lov va xavfsizlik (yangi, 4-dekabr)
+
+- **Universitet va o'quv markazlari (kampus)** — `/app/campus`: tashkilot ro'yxatdan o'tadi va
+  litsenziya yoki guvohnoma hujjatini yuboradi; FAITH xodimi tasdiqlagach kampus ochiladi. Talaba va
+  o'qituvchilar uchun login yaratiladi yoki ular qo'shilish kodi bilan kiradi. Yangiliklar, tadbirlar,
+  tanlovlar va ariza formalari, tashkilot videolari. Ochiq sahifalar: tashkilotlar katalogi `/orgs`,
+  yangiliklar `/news`, videolar `/videos`.
+- **Darsdan keyin test va tahlil**: o'qituvchi dars uchun test tuzadi, talaba darsdan keyin
+  topshiradi (`/app/learn/<dars>/quiz`); kurs tahlili: kim ko'rdi, qanchasi o'tdi, test natijalari.
+- **Video (YouTube kabi)**: yuklash, ko'rish, admin moderatsiyasi (`/admin/videos`).
+- **Shaxs va biznes tasdiqlash**: `/app/settings/verification` — hujjatlar shaxsiy saqlanadi, faqat
+  xodimlar ko'radi; ko'rib chiqish `/admin/verifications`.
+- **Qo'llab-quvvatlash**: har sahifada chat oynasi; birinchi javobni AI beradi, kerak bo'lsa jonli
+  xodimga o'tkazadi; xodimlar konsoli `/admin/support/chats`. Yangi rollar: **Super Support** va
+  **onlayn dispetcher**; jamoa sahifasi `/admin/staff` (email orqali taklif, rol berish).
+- **Ishga tushirish (launch reset)**: barcha akkauntlarni o'chiradi, rollarni email bo'yicha eslab
+  qoladi; odamlar noldan ro'yxatdan o'tadi va roli o'zi qaytadi. Tugmani **faqat asoschi o'zi** bosadi.
+- **To'lovlar FAITH kartasiga** (`PAYMENT_PROVIDER=transfer`, 4-dekabrdan jonli): Pro, kurslar,
+  reklama, kampaniya byudjeti va pullik ilovalar uchun xaridor FAITH kartasiga o'tkazadi va chekni
+  yuklaydi; xodim `/admin/payments`da tasdiqlagach Pro yoqiladi, kurs ochiladi, sotuvchi ulushi
+  balansiga tushadi. Karta raqamini faqat asoschi kiritadi. Karta kiritilmaguncha xarid "hali
+  sozlanmagan" deydi va hech narsa (buyurtma, obuna, chegirma) yaratilmaydi. Simulyator o'chirilgan;
+  Pro xaridida xaridorning o'z kartasi so'ralmaydi.
+- **Uchrashuvda kamera ko'rinmasligi tuzatildi**: yolg'iz ishtirokchining plitkasi balandligi 0 bo'lib
+  qolardi (ekranda faqat ingichka chiziq). Endi bitta kamera butun sahnani egallaydi, bir nechta
+  kamera ekranga o'lchab joylanadi.
+- **Ekran yozish va skrinshot faqat asoschiga**: kompyuter ilovasi (1.4.0) himoyani faqat server
+  asoschi deb tasdiqlagan akkauntda o'chiradi. Xodimlar ham boshqalar kabi himoyalangan, skrinshot
+  urinishi ogohlantirish va blokka olib keladi. Brauzer pleyeri asoschi uchun suv belgisi va
+  qoraytirishni o'chiradi.
+- **8 til**: barcha yangi ekranlar o'zbek, rus, ingliz, turk, qozoq, arab, xitoy va ispan tillarida.
+
 ---
 
 ## 4. Nima haqiqiy, nima hali simulyatsiya
 
-Bu bo'lim muhim: platforma **hali haqiqiy pul qabul qilmaydi**.
+Bu bo'lim muhim: 4-dekabrdan platforma haqiqiy pulni **FAITH kartasiga o'tkazma** orqali qabul
+qiladi. Bu vaqtinchalik yo'l: MChJ va Click/Payme shartnomalari tuzilguncha.
 
 | Qism | Holat | Izoh |
 |---|---|---|
-| To'lovlar | **Simulyator** | "SIMULYATSIYA: haqiqiy pul harakatlanmaydi" deb ochiq yozilgan. Payme, Click, Stripe adapterlari bor, lekin ulanmagan |
+| To'lovlar | **FAITH kartasiga o'tkazma** | Xaridor FAITH kartasiga o'tkazadi va chek yuklaydi, xodim tasdiqlaydi. Simulyator o'chirilgan. Payme, Click, Stripe adapterlari bor, lekin ulanmagan |
 | Chek orqali to'lov | **Haqiqiy** | Pul xaridordan to'g'ridan-to'g'ri sotuvchining kartasi yoki MChJ/YaTT hisobiga o'tadi; sotuvchi chekni tasdiqlaydi. FAITH pulni ushlamaydi |
 | Sotuvchilarga pul o'tkazish | **Simulyatsiya** | So'rov va tasdiqlash oqimi bor, real o'tkazma yo'q |
 | Email | **Tayyor, kalit kutadi** | Render'da `SMTP_URL` qo'yilmaguncha xatlar faqat bazaga yoziladi |
@@ -294,10 +327,11 @@ Bu bo'lim muhim: platforma **hali haqiqiy pul qabul qilmaydi**.
 | Google kirish | **Haqiqiy** | Jonli ishlaydi |
 | Apple kirish | O'chiq | Apple Developer a'zoligi kerak |
 | Valyuta kurslari | **Haqiqiy** | Markaziy bank, cbu.uz |
-| AI | Demo | Anthropic kaliti qo'yilsa haqiqiy bo'ladi |
-| Bog'langan kartalar | **Faqat saqlanadi** | Karta turi va oxirgi 4 raqam saqlanadi; hech narsa yechilmaydi. Haqiqiy bog'lash (token) Payme/Click bilan 1-bosqichda |
+| AI | Demo | Anthropic kaliti qo'yilsa haqiqiy bo'ladi (qo'llab-quvvatlash boti ham) |
+| Tashkilot va shaxs tasdiqlash | **Haqiqiy** | Hujjatlar shaxsiy saqlanadi, xodim qo'lda tekshiradi |
+| Bog'langan kartalar | **Faqat saqlanadi** | Karta turi va oxirgi 4 raqam saqlanadi; hech narsa yechilmaydi. O'tkazma rejimida yangi karta so'ralmaydi. Haqiqiy bog'lash (token) Payme/Click bilan 1-bosqichda |
 | Jonli chat, ovozli xonalar, uchrashuvlar, efir | **Tayyor, kalit kutadi** | Chat darhol ishlaydi. Video va ovoz Render'ga `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` qo'yilganda yoqiladi (`docs/LIVE.md`) |
-| Video himoyasi | **Brauzer darajasida** | Suv belgisi, pauza, bo'lakli oqim, bitta qurilma, skrinshotga ogohlantirish va blok, IDM'ga yopiq. Yozuvda qora ekran: kompyuter ilovasida bor; brauzerda — DRM bilan, 2-bosqich |
+| Video himoyasi | **Brauzer darajasida** | Suv belgisi, pauza, bo'lakli oqim, bitta qurilma, skrinshotga ogohlantirish va blok, IDM'ga yopiq. Yozuvda qora ekran: kompyuter ilovasida bor (faqat asoschiga ruxsat); brauzerda — DRM bilan, 2-bosqich |
 | Huquqiy hujjatlar | **Tekshirilmagan** | Shartlar va maxfiylik siyosati yuristdan o'tmagan; platforma huquqiy talablarga mos deb da'vo qilinmaydi |
 
 ---
@@ -415,7 +449,10 @@ Bepul Render serveri 15 daqiqa ishlatilmasa uxlaydi. 16-noyabrdan u uxlamaydi: A
 | 4 | Neon paroli chatda ochiq qolgan | Bazaga ruxsatsiz kirish xavfi | Neon'da `neondb_owner` parolini almashtirish | Darhol |
 | 5 | ~~Sayt qo'lda deploy qilinadi~~ | — | **Hal qilindi:** Vercel GitHub'ga ulangan | ✓ |
 | 6 | Namuna akkauntlar va ma'lumotlar jonli saytda | Haqiqiy foydalanuvchilarni chalg'itadi | Admin → Users → "Boshqa akkauntlarni olib tashlash" | Siz xohlagan payt |
-| 7 | To'lovlar simulyator | Daromad yo'q | 1-bosqich | 1-bosqich |
+| 7 | ~~To'lovlar simulyator~~ | — | **Qisman hal qilindi:** FAITH kartasiga o'tkazma (4-dekabr). Qoldi: MChJ, Click/Payme | 1-bosqich |
+| 16 | Shaxsiy kartaga o'tkazma — vaqtinchalik yo'l | Soliq va huquqiy xavf | MChJ ochish, Click/Payme bilan shartnoma; shungacha har bir tasdiqlangan chek `/admin/payments`da saqlanadi | 1-bosqich |
+| 17 | Pro narxi AQSh dollarida | O'zbek kartasiga aniq summani o'tkazish qiyin | Admin → Sozlamalar → Pro narxini so'mda kiritish | **Darhol** |
+| 18 | FAITH kartasi kiritilmagan | Hech kim to'lay olmaydi (xarid "hali sozlanmagan" deydi) | Admin → Karta to'lovlari → "Kartani kiritish" (faqat asoschi) | **Darhol** |
 | 8 | Huquqiy hujjatlar tekshirilmagan | Huquqiy xavf | Yurist bilan ishlash | Haqiqiy pul qabul qilishdan oldin |
 | 9 | Monitoring yo'q | Nosozlikni kech bilish | Zaxira hal qilindi (API'ning o'zi). Qoldi: Sentry, uptime monitor (masalan UptimeRobot), oylik tiklash mashqi | 0-bosqich |
 | 15 | **GitHub hisobi to'lov muammosi tufayli bloklangan** ("account is locked due to a billing issue") | CI testlari, `Keep warm` va GitHub zaxirasi umuman ishlamaydi (8-noyabrdan beri) | GitHub → Settings → Billing and plans: to'lov usuli yoki to'lanmagan hisobni to'g'rilash (faqat siz) | **Darhol** |
@@ -460,6 +497,16 @@ Bepul Render serveri 15 daqiqa ishlatilmasa uxlaydi. 16-noyabrdan u uxlamaydi: A
 
 ## 11. Bosqichlar
 
+### Asoschining yaqin rejalari (4-dekabr)
+- **MChJ** — yuridik shaxs va bank hisobi; keyin Click/Payme shartnomalari (1-bosqich). Shungacha
+  to'lovlar FAITH kartasiga o'tkazma bilan.
+- **iOS va Android ilovalari** — platforma tayyor API va 8 tilli interfeysga ega; birinchi qadam
+  PWA, keyin do'konlar uchun ilova (5-bosqich). Windows ilovasi allaqachon bor (1.4.0).
+- **Ofis va xodimlar** — xodim rollari tayyor: Super Support, onlayn dispetcher, qo'llab-quvvatlash,
+  moderator, moliya, admin. Yangi xodim `/admin/staff`dan email orqali taklif qilinadi.
+- **Global resurs** — 8 til va valyutalar tayyor; keyingi qadam: xalqaro karta to'lovi va
+  Osiyo bo'ylab kengayish (3-bosqich).
+
 ### 0-bosqich — Barqarorlik (eng zarur, 1–2 hafta)
 Maqsad: jonli sayt hech narsani yo'qotmasin va o'zini o'zi kuzatsin.
 
@@ -489,7 +536,8 @@ marta sinab ko'rilgan.
 ### 1-bosqich — Haqiqiy pul (O'zbekiston)
 Maqsad: birinchi haqiqiy so'm va dollar platformaga tushadi va sotuvchiga o'tadi.
 
-- [ ] Yuridik shaxs va bank hisobi; litsenziyalangan to'lov hamkorlari bilan shartnoma
+- [x] Vaqtinchalik: FAITH kartasiga o'tkazma va chek, xodim tasdig'i (4-dekabr).
+- [ ] Yuridik shaxs (MChJ) va bank hisobi; litsenziyalangan to'lov hamkorlari bilan shartnoma
       (Payme, Click, Uzum Bank — qaysi biri, sizning qaroringiz).
 - [ ] Har bir hamkor uchun adapterni haqiqiy test muhitida tekshirish (imzolar, webhook'lar,
       qaytarish).
@@ -604,7 +652,7 @@ bo'yicha tekshiriladi; shikoyatga belgilangan muddatda javob beriladi.
 | Qaysi to'lov hamkorlari (Payme, Click, Uzum, xalqaro) | 1-bosqich shunga bog'liq | Ochiq |
 | Yuridik shaxs, bank, soliq rejimi | Haqiqiy pul qabul qilish uchun | Ochiq |
 | Ilovalar do'koni komissiyasi | Dasturchilarga to'lov | **Belgilanmagan** (kod sizni kutadi) |
-| Pro yillik narxi | Yillik tugma chiqishi uchun | Belgilanmagan |
+| Pro narxi so'mda (oylik va yillik) | Kartaga aniq summa o'tkazilishi uchun | **Shoshilinch** (hozir USD) |
 | Sotuvchiga pul o'tkazish jadvali va minimal summa | 1-bosqich | Ochiq |
 | Qaytarish siyosati (kurs, xizmat, mahsulot) | Ishonch va huquqiy talab | Ochiq |
 | Mahsulot sifat standartlari ("jiddiy" nima) | 4-bosqich | Ochiq |
