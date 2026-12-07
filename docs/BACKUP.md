@@ -82,13 +82,42 @@ the end.
 
 ## Moving off Render's free Postgres (before about 9 December 2026)
 
-1. Create the new database (Neon's free plan, or a paid Render Postgres).
-2. In Admin > Settings > Backups press **Back up now**, then **Download** the new file.
-3. Restore it into the new database (steps 2 to 4 above). Do this while few people use the site:
-   anything written after the backup is not in it.
-4. In `render.yaml`, replace the `DATABASE_URL` entry's `fromDatabase` block with `sync: false`,
-   push, and paste the new connection string on Render (Environment tab). The API restarts on
-   the new database; its nightly backups continue there.
+**Where to:** Supabase's free plan, region Frankfurt (`eu-central-1`, next to the API on Render).
+It stays on around the clock with no monthly compute limit, and gives 500 MB. Neon's free plan
+gives 100 compute hours a month, and the API's worker touches the database every few seconds, so
+a Neon database would never sleep and would run out of hours in the middle of each month.
+
+1. Supabase: **New project**, region **Central EU (Frankfurt)**, a long database password.
+   Then **Connect** > **Session pooler** and copy the URI (put the password into it). Do not use
+   the "Direct connection": it is IPv6 only, and Render cannot reach it.
+2. Render: `faith-db` > **Connect** > **External Database URL**.
+3. Put both into `.env.migrate` at the root of this repository (ignored by Git):
+
+   ```
+   SOURCE_DATABASE_URL=<Render's External Database URL>
+   TARGET_DATABASE_URL=<Supabase's Session pooler URI>
+   ```
+
+4. Copy everything, in one consistent snapshot, with every row counted on both sides:
+
+   ```bash
+   pnpm --filter @faith/database build
+   node scripts/move-database.mjs --env .env.migrate
+   ```
+
+   It applies the migrations to the new database first and refuses one that already holds rows.
+   Anything written to the old database after the copy is not in the new one, so do it when few
+   people use the site, and switch right after.
+5. In `render.yaml`, replace the `DATABASE_URL` entry's `fromDatabase` block with `sync: false`,
+   push, and paste the Supabase URI on Render (Environment tab, `DATABASE_URL`). The API restarts
+   on the new database; its nightly backups continue there. Delete `.env.migrate`.
+
+TLS: the API checks Supabase's server certificate against Supabase's published root CA (bundled
+in `packages/database/src/tls.ts`), so nothing about certificates needs to be set.
+`DATABASE_SSL` (`verify`, `no-verify`, `off`) overrides that for other providers.
+
+The other way still works: Admin > Settings > Backups > **Back up now** and **Download**, then
+restore the file into the new database (steps 2 to 4 of "Restoring an app backup" above).
 
 ## Practise a restore
 

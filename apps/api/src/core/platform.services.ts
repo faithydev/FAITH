@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DEFAULT_COMMISSION_BPS, SETTING_KEYS } from '@faith/config';
 import { Prisma } from '@faith/database';
 import { createHash } from 'node:crypto';
+import { outboxWritten } from './outbox-signal';
 import { PrismaService, Tx } from './prisma.service';
 
 type Actor = { id: string } | null | undefined;
@@ -42,7 +43,9 @@ export class AuditService {
 @Injectable()
 export class EventsService {
   emit(tx: Tx, type: string, payload: Record<string, unknown>) {
-    return tx.outboxEvent.create({ data: { type, payload: payload as Prisma.InputJsonValue } });
+    const created = tx.outboxEvent.create({ data: { type, payload: payload as Prisma.InputJsonValue } });
+    outboxWritten();
+    return created;
   }
 }
 

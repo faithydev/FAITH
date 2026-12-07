@@ -12,6 +12,7 @@ import { appleConfigured } from './apple';
 import { applyFounder } from '../identity/badges';
 import { applyInvites } from '../identity/invites';
 import { AppError, badRequest, conflict, forbidden, notFound, unauthorized } from '../core/errors';
+import { outboxWritten } from '../core/outbox-signal';
 import { AuditService, SettingsService } from '../core/platform.services';
 import { PrismaService } from '../core/prisma.service';
 import { renderEmail } from './emails';
@@ -89,8 +90,10 @@ export class AuthService {
   }
 
   /** Tells the platform owners about a new account (drained into notifications by the worker). */
-  private announce(userId: string, name: string, email: string, method: string) {
-    return this.prisma.db.outboxEvent.create({ data: { type: 'user.registered', payload: { userId, name, email, method } } });
+  private async announce(userId: string, name: string, email: string, method: string) {
+    const event = await this.prisma.db.outboxEvent.create({ data: { type: 'user.registered', payload: { userId, name, email, method } } });
+    outboxWritten();
+    return event;
   }
 
   private async freeUsername(displayName: string) {

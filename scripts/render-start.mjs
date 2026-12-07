@@ -19,7 +19,23 @@ if (!process.env.DATABASE_URL) {
   process.exit(1);
 }
 
-const migrate = spawnSync(process.execPath, [prisma, 'migrate', 'deploy'], { cwd: join(root, 'packages/database'), stdio: 'inherit' });
+// Prisma's migration engine reads TLS from the URL: a hosted database that was pasted without
+// ?sslmode gets an encrypted connection for the migrations too (the API itself checks the
+// certificate, see packages/database/src/tls.ts).
+const migrateUrl = (() => {
+  try {
+    const u = new URL(process.env.DATABASE_URL);
+    if (!u.searchParams.has('sslmode') && /(^|\.)(supabase\.(co|com)|neon\.tech)$/i.test(u.hostname)) u.searchParams.set('sslmode', 'require');
+    return u.toString();
+  } catch {
+    return process.env.DATABASE_URL;
+  }
+})();
+const migrate = spawnSync(process.execPath, [prisma, 'migrate', 'deploy'], {
+  cwd: join(root, 'packages/database'),
+  stdio: 'inherit',
+  env: { ...process.env, DATABASE_URL: migrateUrl },
+});
 if (migrate.status !== 0) process.exit(migrate.status ?? 1);
 
 const api = spawn(process.execPath, ['apps/api/dist/main.js'], { cwd: root, stdio: 'inherit' });

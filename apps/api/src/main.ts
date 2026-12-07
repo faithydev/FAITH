@@ -7,6 +7,7 @@ import { BackupService } from './core/backup.service';
 import { configureApp, setupOpenApi } from './configure';
 import { env } from './core/env';
 import { logger } from './core/logger';
+import { outboxSignal } from './core/outbox-signal';
 import { PrismaService } from './core/prisma.service';
 
 // A stray rejected promise is logged, not fatal; an uncaught exception leaves the process in an
@@ -19,7 +20,13 @@ process.on('uncaughtException', (err) => {
 
 /** Timers started next to the API; cleared on shutdown so no tick runs against a closed database. */
 const timers: NodeJS.Timeout[] = [];
-for (const signal of ['SIGTERM', 'SIGINT'] as const) process.once(signal, () => timers.forEach(clearInterval));
+let stopping = false;
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  process.once(signal, () => {
+    stopping = true;
+    timers.forEach(clearInterval);
+  });
+}
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { rawBody: true, logger: ['error', 'warn'] });
@@ -52,19 +59,37 @@ function keepAwake() {
 /** The worker's loop, in this process: for hosts that offer one web service and no worker. */
 function startWorker(prisma: PrismaService, backup: BackupService) {
   const opts = { encryptionKey: env.APP_ENCRYPTION_KEY, allowPrivateTargets: false };
+  // Events are drained moments after they are written (outboxWritten wakes the loop); on its own
+  // the loop looks every 4 s, and while nothing happens it backs off to every 15 s. That keeps a
+  // quiet server's database and CPU nearly idle, and makes notifications quicker than polling did.
   let busy = false;
-  timers.push(setInterval(async () => {
-    if (busy) return;
+  let idle = 0;
+  let next: NodeJS.Timeout | undefined;
+  const schedule = (ms: number) => {
+    clearTimeout(next);
+    if (stopping) return;
+    next = setTimeout(() => void tick(), ms);
+    timers[0] = next;
+  };
+  const tick = async () => {
+    if (busy) return schedule(1000);
     busy = true;
+    let worked = false;
     try {
-      await drainOutbox(prisma.db);
-      await deliverWebhooks(prisma.db, opts);
+      const events = await drainOutbox(prisma.db);
+      const hooks = await deliverWebhooks(prisma.db, opts);
+      worked = events.processed + events.failed + hooks.delivered + hooks.failed > 0;
     } catch (err) {
       logger.error({ err }, 'worker tick failed');
     } finally {
       busy = false;
     }
-  }, 4000));
+    idle = worked ? 0 : idle + 1;
+    schedule(worked ? 1000 : [4000, 8000][idle - 1] ?? 15_000);
+  };
+  next = setTimeout(() => void tick(), 4000);
+  timers.unshift(next); // timers[0] always holds the loop's next tick
+  outboxSignal.on('written', () => schedule(300));
   const purge = () => {
     purgeExpired(prisma.db)
       .then((r) => { if (Object.values(r).some(Boolean)) logger.info(r, 'old rows purged'); })

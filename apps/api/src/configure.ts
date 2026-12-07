@@ -3,6 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { env } from './core/env';
 
 /** JSON has no bigint. Money leaves the API as digit strings. */
@@ -10,10 +11,25 @@ import { env } from './core/env';
   return this.toString();
 };
 
+/**
+ * `Server-Timing: app;dur=<ms>` on every response: the time the API itself spent, so a slow page
+ * can be told apart from a slow network (browsers show it under DevTools > Network > Timing).
+ */
+function serverTiming(_req: IncomingMessage, res: ServerResponse, next: () => void) {
+  const start = process.hrtime.bigint();
+  const writeHead = res.writeHead;
+  res.writeHead = function timed(this: ServerResponse, ...args: Parameters<ServerResponse['writeHead']>) {
+    if (!this.headersSent) this.setHeader('Server-Timing', `app;dur=${(Number(process.hrtime.bigint() - start) / 1e6).toFixed(1)}`);
+    return writeHead.apply(this, args);
+  } as ServerResponse['writeHead'];
+  next();
+}
+
 /** Shared by the server and the integration tests, so tests run the real middleware stack. */
 export function configureApp(app: INestApplication) {
   const express = app as NestExpressApplication;
   express.set('trust proxy', env.TRUST_PROXY_HOPS);
+  app.use(serverTiming);
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
   app.use(cookieParser());
   app.enableCors({ origin: env.WEB_ORIGIN, credentials: true });
