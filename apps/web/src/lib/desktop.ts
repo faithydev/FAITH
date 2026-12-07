@@ -6,7 +6,7 @@
 const releases = 'https://github.com/faithydev/FAITH-Desktop/releases';
 
 export const DESKTOP = {
-  version: '1.4.0',
+  version: '1.5.0',
   releases,
   installer: { url: `${releases}/latest/download/FAITH-Setup-x64.exe`, size: '116 MB' },
   portable: { url: `${releases}/latest/download/FAITH-Portable-x64.exe`, size: '105 MB' },
