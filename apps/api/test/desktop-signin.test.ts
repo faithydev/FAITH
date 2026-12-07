@@ -79,4 +79,18 @@ describe('signing in to the Windows app through the browser', () => {
     const odd = await browserSignIn('?desktop=80&challenge=short');
     expect(odd.headers.location).toBe(`${WEB}/app`);
   });
+
+  it('hands a sign-in started in the Android or iOS app back through a faith:// link', async () => {
+    fakeGoogle(t.unique('phone') + '@example.com');
+    const { verifier, challenge } = secret();
+    const back = await browserSignIn(`?desktop=app&challenge=${challenge}`);
+    expect(back.status).toBe(303);
+    const to = new URL(back.headers.location as string);
+    expect(`${to.protocol}//${to.host}`).toBe('faith://auth');
+    expect(String(back.headers['set-cookie'] ?? '')).not.toContain('faith_session=');
+    const code = to.searchParams.get('code')!;
+    // The phone app redeems from its own native code: no Origin header at all.
+    const redeemed = await request(t.app.getHttpServer()).post('/v1/auth/desktop/redeem').send({ code, verifier }).expect(200);
+    expect(String(redeemed.headers['set-cookie'])).toContain('faith_session=');
+  });
 });

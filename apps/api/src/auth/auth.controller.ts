@@ -22,21 +22,28 @@ const meta = (req: Request): SessionMeta => ({ userAgent: req.headers['user-agen
 const OAUTH_STATE = 'faith_oauth_state';
 const APPLE_STATE = 'faith_apple_state';
 /**
- * Google refuses to sign people in inside an app's own window, so the Windows app opens the
- * provider in the person's browser instead. This cookie remembers, for that one sign-in, the
- * local port the app listens on and the hash of a secret only the app holds (as in PKCE).
+ * Google refuses to sign people in inside an app's own window, so the FAITH apps open the
+ * provider in the person's browser instead. This cookie remembers, for that one sign-in, where the
+ * app waits and the hash of a secret only the app holds (as in PKCE): the local port the Windows
+ * app listens on, or `app` for the Android and iOS apps, which a faith:// link reopens.
  */
 const DESKTOP = 'faith_oauth_desktop';
 const HANDOFF_MS = 2 * 60_000;
 const challengeOf = (verifier: string) => createHash('sha256').update(verifier).digest('base64url');
 const redeemBody = z.object({ code: z.string().min(20).max(100), verifier: z.string().min(43).max(128) });
 
-function desktopFrom(raw: unknown): { port: number; challenge: string } | null {
+function desktopFrom(raw: unknown): { port: number | 'app'; challenge: string } | null {
   const [p, challenge] = typeof raw === 'string' ? raw.split('.') : [];
+  if (!challenge || !/^[\w-]{43}$/.test(challenge)) return null;
+  if (p === 'app') return { port: 'app', challenge };
   const port = Number(p);
-  if (!Number.isInteger(port) || port < 1024 || port > 65535 || !challenge || !/^[\w-]{43}$/.test(challenge)) return null;
+  if (!Number.isInteger(port) || port < 1024 || port > 65535) return null;
   return { port, challenge };
 }
+
+/** Where the browser takes the one-time code: the Windows app's local port, or the phone app's faith:// link. */
+const handoffUrl = (port: number | 'app', code: string) =>
+  port === 'app' ? `faith://auth?code=${code}` : `http://127.0.0.1:${port}/faith-auth?code=${code}`;
 /** Providers return through the web origin, so their cookies are first-party to the site. */
 const callback = (provider: string) => `${env.WEB_ORIGIN}/api/v1/auth/oauth/${provider}/callback`;
 
@@ -68,7 +75,7 @@ export class AuthController {
     else res.clearCookie(DESKTOP, opts);
   }
 
-  /** At the end of a provider sign-in: hand the account to the Windows app, if it started this one. */
+  /** At the end of a provider sign-in: hand the account to the FAITH app (Windows, Android or iOS), if it started this one. */
   private async toDesktop(req: Request, res: Response, opts: CookieOptions, identity: Parameters<AuthService['oauthUser']>[0]) {
     const desktop = desktopFrom((req.cookies as Record<string, string>)[DESKTOP]);
     if (!desktop) return false;
@@ -78,7 +85,7 @@ export class AuthController {
     for (const [k, h] of this.handoffs) if (h.expires < now) this.handoffs.delete(k);
     const code = randomToken(24);
     this.handoffs.set(sha256(code), { userId, challenge: desktop.challenge, expires: now + HANDOFF_MS });
-    res.redirect(303, `http://127.0.0.1:${desktop.port}/faith-auth?code=${code}`);
+    res.redirect(303, handoffUrl(desktop.port, code));
     return true;
   }
 
