@@ -2218,7 +2218,18 @@
     "step1": "Kurulum dosyasını indirip açın.",
     "step2": "Windows SmartScreen “Windows protected your PC” derse More info, ardından Run anyway seçin.",
     "step3": "Bir klasör seçin, kurulumu bitirin ve FAITH’i Masaüstünden açın.",
-    "otherDevices": "Uygulama Windows içindir. Diğer cihazlarda FAITH tarayıcıda aynı şekilde çalışır."
+    "otherDevices": "Web sitesinde kaydolur ve FAITH’i tanırsınız; eğitim, alışveriş ve yönetim FAITH uygulamalarında çalışır.",
+    "phonesTitle": "Telefon için FAITH",
+    "androidTitle": "Android",
+    "androidBody": "APK dosyası · {size} · Android 8 veya üstü",
+    "androidButton": "Android için indir",
+    "androidSoon": "Android uygulaması yakında burada olacak.",
+    "iosTitle": "iPhone ve iPad",
+    "iosSoon": "iOS uygulaması hazırlanıyor: App Store’a çıkar çıkmaz burada olacak.",
+    "androidStepsTitle": "Android’e nasıl yüklenir",
+    "androidStep1": "APK dosyasını indirip açın.",
+    "androidStep2": "Telefon bilinmeyen uygulamaların yüklenmesine izin isterse tarayıcınıza izin verin.",
+    "androidStep3": "Yükleyin ve FAITH’i açın: bir kez giriş yapın, uygulama sizi hatırlar."
   },
   "protect": {
     "strikeTitle": "Uyarı {count} / {limit}",
@@ -3108,5 +3119,31 @@
     "loading": "Yorumlar yükleniyor…",
     "failed": "Yorumlar yüklenemedi. Sayfayı yenileyin.",
     "justNow": "az önce"
+  },
+  "getApp": {
+    "eyebrow": "FAITH uygulaması",
+    "title": "FAITH uygulamasında devam edin",
+    "signedIn": "{name}, hesabınız hazır.",
+    "body": "Web sitesinde kaydolur ve FAITH’i tanırsınız. Eğitim, alışveriş, topluluklar, canlı yayınlar ve yönetim korumalı FAITH uygulamasında çalışır.",
+    "openApp": "FAITH uygulamasını aç",
+    "openHint": "Uygulama yüklüyse bu sayfa onda açılır. Değilse aşağıdan indirin.",
+    "platforms": "Uygulamalar",
+    "windows": "Windows",
+    "windowsNote": "Bilgisayar için · {size} · sürüm {version}",
+    "android": "Android",
+    "androidNote": "Telefon ve tablet için APK · {size} · sürüm {version}",
+    "ios": "iPhone ve iPad",
+    "soon": "Yakında",
+    "download": "İndir",
+    "downloadApk": "APK’yı indir",
+    "whyTitle": "Neden uygulama?",
+    "whyProtectTitle": "Korumalı içerik",
+    "whyProtectBody": "Ekran görüntüsü ve ekran kaydı engellenir; dersler, ücretli kurslar ve özel topluluklar korunur.",
+    "whyFreshTitle": "Her zaman güncel",
+    "whyFreshBody": "Uygulama canlı platformu açar: güncellemeler yeniden yüklemeden gelir.",
+    "whyAccountTitle": "Aynı hesap",
+    "whyAccountBody": "Web sitesi hesabınızla giriş yapın; uygulama sizi hatırlar.",
+    "allDownloads": "Tüm indirmeler",
+    "home": "Ana sayfa"
   }
 }

@@ -1,7 +1,8 @@
 import { FaithMark } from '@/components/ui/logo';
 import { buttonClass, Card } from '@/components/ui/primitives';
 import { DESKTOP } from '@/lib/desktop';
-import { AppWindow, Download, MonitorDown, RefreshCw, ShieldCheck } from 'lucide-react';
+import { ANDROID } from '@/lib/mobile';
+import { Apple, AppWindow, Download, MonitorDown, RefreshCw, ShieldCheck, Smartphone } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
 export async function generateMetadata() {
@@ -17,6 +18,7 @@ export default async function DownloadPage() {
     { icon: AppWindow, title: t('download.windowTitle'), body: t('download.windowBody') },
   ];
   const steps = [t('download.step1'), t('download.step2'), t('download.step3')];
+  const androidSteps = [t('download.androidStep1'), t('download.androidStep2'), t('download.androidStep3')];
 
   return (
     <div className="mx-auto max-w-6xl overflow-x-clip px-4 py-14 sm:px-6 lg:py-20">
@@ -68,6 +70,45 @@ export default async function DownloadPage() {
             </div>
           </Card>
         </div>
+      </section>
+
+      {/* The phone apps: Android as an APK from GitHub releases, iOS once it is on the App Store. */}
+      <section className="mt-20" id="phone">
+        <h2 className="font-display text-2xl font-semibold">{t('download.phonesTitle')}</h2>
+        <div className="mt-6 grid gap-4 md:grid-cols-2">
+          <Card className="flex flex-col p-6">
+            <Smartphone aria-hidden size={22} strokeWidth={1.6} className="text-accent" />
+            <h3 className="mt-4 font-semibold">{t('download.androidTitle')}</h3>
+            {ANDROID.available ? (
+              <>
+                <p className="mt-1 text-sm text-muted">{t('download.androidBody', { size: ANDROID.apk.size })} · {t('download.version', { version: ANDROID.version })}</p>
+                <a href={ANDROID.apk.url} className={`${buttonClass('primary', 'md')} mt-5 self-start`} data-testid="download-android">
+                  <Download aria-hidden className="size-4" />{t('download.androidButton')}
+                </a>
+              </>
+            ) : (
+              <p className="mt-1 text-sm text-muted">{t('download.androidSoon')}</p>
+            )}
+          </Card>
+          <Card className="flex flex-col p-6">
+            <Apple aria-hidden size={22} strokeWidth={1.6} className="text-accent" />
+            <h3 className="mt-4 font-semibold">{t('download.iosTitle')}</h3>
+            <p className="mt-1 text-sm text-muted">{t('download.iosSoon')}</p>
+          </Card>
+        </div>
+        {ANDROID.available && (
+          <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_1.4fr]">
+            <h3 className="font-semibold">{t('download.androidStepsTitle')}</h3>
+            <ol className="space-y-3">
+              {androidSteps.map((s, i) => (
+                <li key={i} className="flex gap-4">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full border border-[color-mix(in_srgb,var(--neon)_45%,transparent)] font-mono text-xs text-accent">{i + 1}</span>
+                  <p className="pt-0.5 text-sm text-muted">{s}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
       </section>
 
       <section className="mt-20">

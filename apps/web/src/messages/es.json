@@ -2218,7 +2218,18 @@
     "step1": "Descarga el instalador y ábrelo.",
     "step2": "Si Windows SmartScreen dice “Windows protected your PC”, elige More info y después Run anyway.",
     "step3": "Elige una carpeta, termina la instalación y abre FAITH desde el Escritorio.",
-    "otherDevices": "La app es para Windows. En otros dispositivos FAITH funciona igual en el navegador."
+    "otherDevices": "En el sitio web te registras y conoces FAITH; el aprendizaje, las compras y la gestión funcionan en las apps de FAITH.",
+    "phonesTitle": "FAITH para tu móvil",
+    "androidTitle": "Android",
+    "androidBody": "Archivo APK · {size} · Android 8 o posterior",
+    "androidButton": "Descargar para Android",
+    "androidSoon": "La app para Android llegará aquí pronto.",
+    "iosTitle": "iPhone y iPad",
+    "iosSoon": "La app para iOS está en camino: estará aquí en cuanto salga en la App Store.",
+    "androidStepsTitle": "Cómo instalar en Android",
+    "androidStep1": "Descarga el archivo APK y ábrelo.",
+    "androidStep2": "Si el móvil pide permitir la instalación de apps desconocidas, permítela para tu navegador.",
+    "androidStep3": "Instala y abre FAITH: inicia sesión una vez y la app te recordará."
   },
   "protect": {
     "strikeTitle": "Advertencia {count} de {limit}",
@@ -3108,5 +3119,31 @@
     "loading": "Cargando comentarios…",
     "failed": "No se pudieron cargar los comentarios. Recarga la página.",
     "justNow": "justo ahora"
+  },
+  "getApp": {
+    "eyebrow": "La app de FAITH",
+    "title": "Continúa en la app de FAITH",
+    "signedIn": "{name}, tu cuenta está lista.",
+    "body": "En el sitio web te registras y conoces FAITH. El aprendizaje, las compras, las comunidades, las transmisiones y la gestión funcionan en la app protegida de FAITH.",
+    "openApp": "Abrir la app de FAITH",
+    "openHint": "Si la app está instalada, esta página se abre en ella. Si no, descárgala abajo.",
+    "platforms": "Apps",
+    "windows": "Windows",
+    "windowsNote": "Para tu ordenador · {size} · versión {version}",
+    "android": "Android",
+    "androidNote": "APK para móviles y tabletas · {size} · versión {version}",
+    "ios": "iPhone y iPad",
+    "soon": "Próximamente",
+    "download": "Descargar",
+    "downloadApk": "Descargar el APK",
+    "whyTitle": "¿Por qué la app?",
+    "whyProtectTitle": "Contenido protegido",
+    "whyProtectBody": "Las capturas y la grabación de pantalla se bloquean: las lecciones, los cursos de pago y las comunidades privadas quedan protegidos.",
+    "whyFreshTitle": "Siempre al día",
+    "whyFreshBody": "La app abre la plataforma en vivo: las novedades llegan sin reinstalar.",
+    "whyAccountTitle": "La misma cuenta",
+    "whyAccountBody": "Entra con tu cuenta del sitio; la app te recuerda.",
+    "allDownloads": "Todas las descargas",
+    "home": "Inicio"
   }
 }

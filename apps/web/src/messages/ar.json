@@ -2218,7 +2218,18 @@
     "step1": "نزّل برنامج التثبيت وافتحه.",
     "step2": "إذا ظهرت رسالة Windows SmartScreen «Windows protected your PC» فاختر More info ثم Run anyway.",
     "step3": "اختر مجلدًا، وأكمل التثبيت، وافتح FAITH من سطح المكتب.",
-    "otherDevices": "التطبيق مخصص لنظام Windows. على الأجهزة الأخرى يعمل FAITH بالطريقة نفسها في المتصفح."
+    "otherDevices": "في الموقع تسجّل وتتعرّف على FAITH؛ أمّا التعلّم والشراء والإدارة فتعمل في تطبيقات FAITH.",
+    "phonesTitle": "FAITH لهاتفك",
+    "androidTitle": "Android",
+    "androidBody": "ملف APK · {size} · Android 8 أو أحدث",
+    "androidButton": "تنزيل لنظام Android",
+    "androidSoon": "تطبيق Android قادم هنا قريبًا.",
+    "iosTitle": "iPhone و iPad",
+    "iosSoon": "تطبيق iOS قيد التحضير: سيكون هنا فور صدوره في App Store.",
+    "androidStepsTitle": "كيفية التثبيت على Android",
+    "androidStep1": "نزّل ملف APK وافتحه.",
+    "androidStep2": "إذا طلب الهاتف السماح بتثبيت تطبيقات غير معروفة، فاسمح بذلك لمتصفحك.",
+    "androidStep3": "ثبّت FAITH وافتحه: سجّل الدخول مرة واحدة وسيتذكّرك التطبيق."
   },
   "protect": {
     "strikeTitle": "تحذير {count} من {limit}",
@@ -3108,5 +3119,31 @@
     "loading": "جارٍ تحميل التعليقات…",
     "failed": "تعذّر تحميل التعليقات. أعد تحميل الصفحة.",
     "justNow": "الآن"
+  },
+  "getApp": {
+    "eyebrow": "تطبيق FAITH",
+    "title": "تابِع في تطبيق FAITH",
+    "signedIn": "{name}، حسابك جاهز.",
+    "body": "في الموقع تسجّل وتتعرّف على FAITH. أمّا التعلّم والشراء والمجتمعات والبث المباشر والإدارة فتعمل في تطبيق FAITH المحمي.",
+    "openApp": "افتح تطبيق FAITH",
+    "openHint": "إذا كان التطبيق مثبّتًا فستُفتح هذه الصفحة فيه، وإلا فنزّله من الأسفل.",
+    "platforms": "التطبيقات",
+    "windows": "Windows",
+    "windowsNote": "للكمبيوتر · {size} · الإصدار {version}",
+    "android": "Android",
+    "androidNote": "ملف APK للهاتف والجهاز اللوحي · {size} · الإصدار {version}",
+    "ios": "iPhone و iPad",
+    "soon": "قريبًا",
+    "download": "تنزيل",
+    "downloadApk": "تنزيل APK",
+    "whyTitle": "لماذا التطبيق؟",
+    "whyProtectTitle": "محتوى محمي",
+    "whyProtectBody": "تُحظر لقطات الشاشة وتسجيلها، فتبقى الدروس والدورات المدفوعة والمجتمعات الخاصة محمية.",
+    "whyFreshTitle": "محدَّث دائمًا",
+    "whyFreshBody": "يفتح التطبيق المنصة الحية: تصل التحديثات دون إعادة التثبيت.",
+    "whyAccountTitle": "الحساب نفسه",
+    "whyAccountBody": "سجّل الدخول بحساب الموقع؛ يتذكّرك التطبيق.",
+    "allDownloads": "كل التنزيلات",
+    "home": "الرئيسية"
   }
 }

@@ -2218,7 +2218,18 @@
     "step1": "下载安装程序并打开。",
     "step2": "如果 Windows SmartScreen 提示“Windows protected your PC”，请选择 More info，然后选择 Run anyway。",
     "step3": "选择文件夹，完成安装，然后从桌面打开 FAITH。",
-    "otherDevices": "该应用适用于 Windows。在其他设备上，FAITH 在浏览器中同样好用。"
+    "otherDevices": "在网站上注册并了解 FAITH；学习、购买和管理都在 FAITH 应用中进行。",
+    "phonesTitle": "手机版 FAITH",
+    "androidTitle": "Android",
+    "androidBody": "APK 文件 · {size} · Android 8 或更高版本",
+    "androidButton": "下载 Android 版",
+    "androidSoon": "Android 应用即将在此发布。",
+    "iosTitle": "iPhone 和 iPad",
+    "iosSoon": "iOS 应用正在准备中：在 App Store 上架后将出现在这里。",
+    "androidStepsTitle": "如何在 Android 上安装",
+    "androidStep1": "下载 APK 文件并打开。",
+    "androidStep2": "如果手机要求允许安装未知应用，请为你的浏览器开启。",
+    "androidStep3": "安装并打开 FAITH：登录一次，应用会记住你。"
   },
   "protect": {
     "strikeTitle": "警告 {count}/{limit}",
@@ -3108,5 +3119,31 @@
     "loading": "正在加载评论…",
     "failed": "评论加载失败，请刷新页面。",
     "justNow": "刚刚"
+  },
+  "getApp": {
+    "eyebrow": "FAITH 应用",
+    "title": "在 FAITH 应用中继续",
+    "signedIn": "{name}，你的账户已就绪。",
+    "body": "在网站上注册并了解 FAITH。学习、购买、社区、直播和管理都在受保护的 FAITH 应用中进行。",
+    "openApp": "打开 FAITH 应用",
+    "openHint": "如果已安装应用，此页面将在应用中打开；否则请在下方下载。",
+    "platforms": "应用",
+    "windows": "Windows",
+    "windowsNote": "电脑版 · {size} · 版本 {version}",
+    "android": "Android",
+    "androidNote": "手机和平板 APK · {size} · 版本 {version}",
+    "ios": "iPhone 和 iPad",
+    "soon": "即将推出",
+    "download": "下载",
+    "downloadApk": "下载 APK",
+    "whyTitle": "为什么用应用？",
+    "whyProtectTitle": "内容受保护",
+    "whyProtectBody": "截屏和录屏会被阻止，课程、付费内容和私密社区都受到保护。",
+    "whyFreshTitle": "始终最新",
+    "whyFreshBody": "应用打开的是实时平台：更新无需重新安装。",
+    "whyAccountTitle": "同一个账户",
+    "whyAccountBody": "使用网站账户登录；应用会记住你。",
+    "allDownloads": "全部下载",
+    "home": "首页"
   }
 }

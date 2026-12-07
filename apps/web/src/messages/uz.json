@@ -2218,7 +2218,18 @@
     "step1": "Oʻrnatuvchini yuklab oling va oching.",
     "step2": "Windows SmartScreen “Windows protected your PC” desa, More info, soʻng Run anyway ni tanlang.",
     "step3": "Papkani tanlang, oʻrnatishni tugating va FAITH ni Ish stolidan oching.",
-    "otherDevices": "Ilova Windows uchun. Boshqa qurilmalarda FAITH brauzerda xuddi shunday ishlaydi."
+    "otherDevices": "Saytda roʻyxatdan oʻtasiz va FAITH bilan tanishasiz; oʻqish, xaridlar va boshqaruv FAITH ilovalarida ishlaydi.",
+    "phonesTitle": "Telefon uchun FAITH",
+    "androidTitle": "Android",
+    "androidBody": "APK fayl · {size} · Android 8 va undan yangi",
+    "androidButton": "Android uchun yuklab olish",
+    "androidSoon": "Android ilovasi tez orada shu yerda chiqadi.",
+    "iosTitle": "iPhone va iPad",
+    "iosSoon": "iOS ilovasi tayyorlanmoqda: App Store’da chiqishi bilan shu yerda boʻladi.",
+    "androidStepsTitle": "Android’ga qanday oʻrnatiladi",
+    "androidStep1": "APK faylini yuklab oling va oching.",
+    "androidStep2": "Telefon nomaʼlum ilovalarni oʻrnatishga ruxsat soʻrasa, brauzeringizga ruxsat bering.",
+    "androidStep3": "Oʻrnating va FAITH ni oching: bir marta kirasiz, keyin ilova eslab qoladi."
   },
   "protect": {
     "strikeTitle": "Ogohlantirish: {count} / {limit}",
@@ -3108,5 +3119,31 @@
     "loading": "Izohlar yuklanmoqda…",
     "failed": "Izohlarni yuklab boʻlmadi. Sahifani yangilang.",
     "justNow": "hozirgina"
+  },
+  "getApp": {
+    "eyebrow": "FAITH ilovasi",
+    "title": "Davomi FAITH ilovasida",
+    "signedIn": "{name}, hisobingiz tayyor.",
+    "body": "Saytda roʻyxatdan oʻtasiz va FAITH bilan tanishasiz. Oʻqish, xaridlar, jamoalar, efirlar va boshqaruv esa himoyalangan FAITH ilovasida ishlaydi.",
+    "openApp": "FAITH ilovasini ochish",
+    "openHint": "Ilova oʻrnatilgan boʻlsa, shu sahifa unda ochiladi. Boʻlmasa, quyidan yuklab oling.",
+    "platforms": "Ilovalar",
+    "windows": "Windows",
+    "windowsNote": "Kompyuter uchun · {size} · versiya {version}",
+    "android": "Android",
+    "androidNote": "Telefon va planshet uchun APK · {size} · versiya {version}",
+    "ios": "iPhone va iPad",
+    "soon": "Tez orada",
+    "download": "Yuklab olish",
+    "downloadApk": "APK ni yuklab olish",
+    "whyTitle": "Nega ilovada?",
+    "whyProtectTitle": "Kontent himoyasi",
+    "whyProtectBody": "Skrinshot va ekran yozuvi bloklanadi: darslar, pullik kurslar va yopiq jamoalar himoyalangan.",
+    "whyFreshTitle": "Doim yangi",
+    "whyFreshBody": "Ilova jonli platformani ochadi: yangiliklar qayta oʻrnatmasdan keladi.",
+    "whyAccountTitle": "Bir xil hisob",
+    "whyAccountBody": "Saytdagi hisobingiz bilan kirasiz; kirish ilovada eslab qolinadi.",
+    "allDownloads": "Barcha yuklamalar",
+    "home": "Bosh sahifa"
   }
 }

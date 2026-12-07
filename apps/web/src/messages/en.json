@@ -2218,7 +2218,18 @@
     "step1": "Download the installer and open it.",
     "step2": "If Windows SmartScreen says “Windows protected your PC”, choose More info, then Run anyway.",
     "step3": "Choose a folder, finish setup and open FAITH from the Desktop.",
-    "otherDevices": "The app is for Windows. On other devices FAITH works the same in the browser."
+    "otherDevices": "The website is where you sign up and get to know FAITH; learning, buying and management run in the FAITH apps.",
+    "phonesTitle": "FAITH for your phone",
+    "androidTitle": "Android",
+    "androidBody": "APK file · {size} · Android 8 or newer",
+    "androidButton": "Download for Android",
+    "androidSoon": "The Android app is coming here soon.",
+    "iosTitle": "iPhone and iPad",
+    "iosSoon": "The iOS app is on its way: it will be here as soon as it is on the App Store.",
+    "androidStepsTitle": "How to install on Android",
+    "androidStep1": "Download the APK file and open it.",
+    "androidStep2": "If your phone asks to allow installing unknown apps, allow it for your browser.",
+    "androidStep3": "Install and open FAITH: sign in once and the app remembers you."
   },
   "protect": {
     "strikeTitle": "Warning {count} of {limit}",
@@ -3108,5 +3119,31 @@
     "loading": "Loading comments…",
     "failed": "Comments could not be loaded. Reload the page.",
     "justNow": "just now"
+  },
+  "getApp": {
+    "eyebrow": "The FAITH app",
+    "title": "Continue in the FAITH app",
+    "signedIn": "{name}, your account is ready.",
+    "body": "The website is where you sign up and get to know FAITH. Learning, buying, communities, live streams and management run in the protected FAITH app.",
+    "openApp": "Open the FAITH app",
+    "openHint": "If the app is installed, this page opens in it. If not, download it below.",
+    "platforms": "Apps",
+    "windows": "Windows",
+    "windowsNote": "For your computer · {size} · version {version}",
+    "android": "Android",
+    "androidNote": "APK for phones and tablets · {size} · version {version}",
+    "ios": "iPhone and iPad",
+    "soon": "Coming soon",
+    "download": "Download",
+    "downloadApk": "Download the APK",
+    "whyTitle": "Why the app?",
+    "whyProtectTitle": "Protected content",
+    "whyProtectBody": "Screenshots and screen recording are blocked, so lessons, paid courses and private communities stay protected.",
+    "whyFreshTitle": "Always up to date",
+    "whyFreshBody": "The app opens the live platform: updates arrive without reinstalling.",
+    "whyAccountTitle": "The same account",
+    "whyAccountBody": "Sign in with your website account; the app remembers you.",
+    "allDownloads": "All downloads",
+    "home": "Home"
   }
 }
